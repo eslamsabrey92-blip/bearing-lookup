@@ -12719,7 +12719,7 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
         /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { className: "bl-desig", children: heading }),
         String(des).replace(/\s/g, "") !== String(code).replace(/\s/g, "") ? /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("p", { className: "bl-full", children: [
           "\u0641\u064A \u0627\u0644\u0643\u062A\u0627\u0644\u0648\u062C: ",
-          des
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("bdi", { dir: "ltr", children: des })
         ] }) : null,
         /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "bl-type", children: [
           T.ar,

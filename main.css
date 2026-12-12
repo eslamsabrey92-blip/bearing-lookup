@@ -5056,7 +5056,7 @@ body {
   margin: 2px 0 0;
   color: var(--ds-ink-2, #475569);
   font-size: 13px;
-  direction: ltr;
+  direction: rtl;
   text-align: right;
 }
 .bl-type {
