@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>الرولمانات</title>
+<meta name="description" content="اكتب رقم الرولمان تطلع لك المقاسات والخلوص الداخلي.">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="الرولمانات">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="main.css">
+<style>
+/* Standalone app: the document scrolls normally instead of pinning the shell to the viewport. */
+html, body, #root { position: static !important; height: auto !important; overflow: visible !important; overflow-x: clip !important; overscroll-behavior: auto !important; }
+html, body { margin: 0; min-height: 100%; }
+body { background: var(--ds-page, #fdfcfb); -webkit-text-size-adjust: 100%; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+/* Standalone runtime shim: the hosted build runs inside the Instinct Files shell, which
+   supplies this object. Here the page is its own shell: one route, local assets, and no
+   live data or agent requests to make. */
+window.instinctFile = Object.freeze({
+    initialRoute: decodeURIComponent(location.hash.slice(1) || '/'),
+    route: function () {},
+    asset: function (value) { try { return new URL(value, document.baseURI).href; } catch (e) { return String(value); } },
+    request: function () { return Promise.resolve({ status: 'unavailable' }); },
+    live: { subscribe: function () { return function () {}; }, hold: function () {}, reveal: function () {}, send: function () {} }
+});
+</script>
+<script src="main.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function () { /* offline support is optional */ });
+    });
+}
+</script>
+</body>
+</html>
