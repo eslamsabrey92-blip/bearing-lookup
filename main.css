@@ -5185,4 +5185,52 @@ body {
     font-size: 22px;
   }
 }
+.bl-tabs {
+  display: flex;
+  gap: 4px;
+  background: #eef2f6;
+  border-radius: 12px;
+  padding: 4px;
+  margin: 0 0 14px;
+}
+.bl-tab {
+  flex: 1 1 0;
+  border: 0;
+  background: transparent;
+  border-radius: 9px;
+  padding: 9px 6px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ds-ink-2, #475569);
+  cursor: pointer;
+}
+.bl-tab-on {
+  background: #fff;
+  color: var(--ds-ink, #0f172a);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .14);
+}
+.bl-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.bl-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.bl-field > span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ds-ink-2, #475569);
+}
+.bl-field-wide {
+  grid-column: 1 / -1;
+}
+.bl-field .bl-input {
+  width: 100%;
+  box-sizing: border-box;
+}
 /*! tailwindcss v3.4.19 | MIT License | https://tailwindcss.com*/

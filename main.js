@@ -12861,6 +12861,177 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
     ] });
     return null;
   }
+  var GEAR_BL = [
+    { upTo: 2.5, label: "\u062D\u062A\u0649 2.5", rows: [["a", 0.27, 0.37], ["b", 0.19, 0.29], ["c", 0.13, 0.23], ["d", 0.09, 0.19]] },
+    { upTo: 6, label: "3 \u2013 6", rows: [["a", 0.36, 0.48], ["b", 0.25, 0.37], ["c", 0.17, 0.29], ["d", 0.12, 0.24]] },
+    { upTo: 12, label: "8 \u2013 12", rows: [["a", 0.5, 0.66], ["b", 0.34, 0.5], ["c", 0.23, 0.39], ["d", 0.16, 0.32]] },
+    { upTo: 20, label: "16 \u2013 20", rows: [["a", 0.66, 0.86], ["b", 0.46, 0.66], ["c", 0.31, 0.51], ["d", 0.22, 0.42]] }
+  ];
+  var MODULE_SERIES = [0.5, 0.6, 0.8, 1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 16, 20];
+  var ALPHA = 20;
+  function toNum(v) {
+    const t = v.replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 1632)).replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 1776)).replace(/,/g, ".").trim();
+    if (!t) return NaN;
+    const n = Number(t);
+    return isFinite(n) ? n : NaN;
+  }
+  var mm = (n, d = 2) => isFinite(n) ? String(Number(n.toFixed(d))) : "\u2014";
+  function GearView() {
+    const [mIn, setMIn] = (0, import_react30.useState)("2");
+    const [zIn, setZIn] = (0, import_react30.useState)("30");
+    const [bIn, setBIn] = (0, import_react30.useState)("");
+    const m = toNum(mIn);
+    const zRaw = toNum(zIn);
+    const bRaw = toNum(bIn);
+    const ok = isFinite(m) && m > 0 && isFinite(zRaw) && zRaw >= 4 && Math.abs(zRaw - Math.round(zRaw)) < 1e-9;
+    const z3 = Math.round(zRaw);
+    const beta = isFinite(bRaw) ? Math.min(Math.max(bRaw, 0), 45) : 0;
+    const cosb = Math.cos(beta * Math.PI / 180);
+    const d = m * z3 / cosb;
+    const da2 = m * (z3 / cosb + 2);
+    const df = m * (z3 / cosb - 2.5);
+    const p = Math.PI * m;
+    const mt3 = m / cosb;
+    const pt3 = Math.PI * mt3;
+    const jnFactor = Math.cos(ALPHA * Math.PI / 180) * cosb;
+    const band = GEAR_BL.find((row) => m <= row.upTo) || GEAR_BL[GEAR_BL.length - 1];
+    const inSeries = MODULE_SERIES.some((v) => Math.abs(v - m) < 1e-9);
+    const overTable = m > 20;
+    const pick = (mmv, zv) => {
+      setMIn(mmv);
+      setZIn(zv);
+    };
+    return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(import_jsx_runtime27.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(Vo, { label: "\u0627\u0644\u0645\u062F\u062E\u0644\u0627\u062A", heading: true, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "bl-fields", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("label", { className: "bl-field", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { children: "\u0627\u0644\u0645\u0648\u062F\u064A\u0648\u0644 m (mm)" }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("input", { className: "bl-input", type: "number", inputMode: "decimal", step: "0.25", min: "0.2", dir: "ltr", value: mIn, onChange: (e2) => setMIn(e2.target.value) })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("label", { className: "bl-field", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { children: "\u0639\u062F\u062F \u0627\u0644\u0623\u0633\u0646\u0627\u0646 z" }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("input", { className: "bl-input", type: "number", inputMode: "numeric", step: "1", min: "4", dir: "ltr", value: zIn, onChange: (e2) => setZIn(e2.target.value) })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("label", { className: "bl-field bl-field-wide", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { children: "\u0632\u0627\u0648\u064A\u0629 \u0627\u0644\u0645\u064A\u0644 \u03B2 (\u062F\u0631\u062C\u0629) \u2014 \u0633\u064A\u0628\u0647\u0627 \u0641\u0627\u0636\u064A\u0629 \u0644\u0648 \u0627\u0644\u062A\u0631\u0633 \u0645\u0633\u062A\u0642\u064A\u0645" }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("input", { className: "bl-input", type: "number", inputMode: "decimal", step: "1", min: "0", max: "45", dir: "ltr", placeholder: "0", value: bIn, onChange: (e2) => setBIn(e2.target.value) })
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "bl-chips", children: [["1.5", "20"], ["2", "30"], ["3", "20"], ["4", "25"], ["5", "17"]].map(([mv, zv]) => /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", className: "bl-chip", onClick: () => pick(mv, zv), children: "m" + mv + " \xB7 z" + zv }, mv + zv)) })
+      ] }),
+      !ok ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Go, { title: "\u0646\u0627\u0642\u0635 \u0631\u0642\u0645", tone: "warning", children: "\u0627\u0643\u062A\u0628 \u0645\u0648\u062F\u064A\u0648\u0644 \u0623\u0643\u0628\u0631 \u0645\u0646 \u0635\u0641\u0631 \u0648\u0639\u062F\u062F \u0623\u0633\u0646\u0627\u0646 \u0635\u062D\u064A\u062D (4 \u0633\u0646\u0627\u0646 \u0623\u0648 \u0623\u0643\u062A\u0631\u060C \u0631\u0642\u0645 \u0635\u062D\u064A\u062D \u0645\u0646 \u063A\u064A\u0631 \u0643\u0633\u0631) \u0639\u0634\u0627\u0646 \u062A\u0637\u0644\u0639 \u0627\u0644\u062D\u0633\u0627\u0628\u0627\u062A." }) : /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(import_jsx_runtime27.Fragment, { children: /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(Vo, { label: "\u0627\u0644\u0646\u062A\u064A\u062C\u0629", heading: true, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { className: "bl-desig", dir: "ltr", children: "m" + mm(m, 3) + " \xB7 z" + z3 + (beta ? " \xB7 \u03B2" + mm(beta, 1) + "\xB0" : "") }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "bl-type", children: [
+          "\u062A\u0631\u0633 \u0623\u0633\u0637\u0648\u0627\u0646\u064A \u062E\u0627\u0631\u062C\u064A",
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("small", { children: [
+            beta ? "Helical spur gear" : "External spur gear",
+            " \xB7 \u0632\u0627\u0648\u064A\u0629 \u0636\u063A\u0637 20\xB0 \xB7 \u0645\u0646 \u063A\u064A\u0631 \u0625\u0632\u0627\u062D\u0629 \u0628\u0631\u0648\u0641\u0627\u064A\u0644"
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h3", { className: "bl-h3", children: "\u0627\u0644\u0645\u0642\u0627\u0633\u0627\u062A (mm)" }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("table", { className: "bl-table bl-dims", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("tbody", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("td", { children: "\u0642\u0637\u0631 \u062F\u0627\u0626\u0631\u0629 \u0627\u0644\u062E\u0637\u0648\u0629 d" }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("td", { children: mm(d, 3) })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("td", { children: "\u0627\u0644\u0642\u0637\u0631 \u0627\u0644\u062E\u0627\u0631\u062C\u064A da" }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("td", { children: mm(da2, 3) })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("td", { children: "\u0642\u0637\u0631 \u062F\u0627\u0626\u0631\u0629 \u0627\u0644\u062C\u0630\u0631 df" }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("td", { children: mm(df, 3) })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("td", { children: "\u0627\u0644\u062E\u0637\u0648\u0629 \u0627\u0644\u062F\u0627\u0626\u0631\u064A\u0629 p" }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("td", { children: mm(p, 3) })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("td", { children: "\u0627\u0644\u0627\u0631\u062A\u0641\u0627\u0639 \u0627\u0644\u0639\u0644\u0648\u064A (addendum)" }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("td", { children: mm(m, 3) })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("td", { children: "\u0627\u0644\u0627\u0631\u062A\u0641\u0627\u0639 \u0627\u0644\u0633\u0641\u0644\u064A (dedendum)" }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("td", { children: mm(1.25 * m, 3) })
+          ] })
+        ] }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { className: "bl-note", children: "\u0627\u0644\u062D\u0633\u0627\u0628: d = m\xB7z\u060C da = m(z + 2)\u060C df = m(z \u2212 2.5)\u060C p = \u03C0\xB7m\u060C \u0648\u0627\u0644\u0627\u0631\u062A\u0641\u0627\u0639 \u0627\u0644\u0643\u0644\u064A \u0644\u0644\u0633\u0646 2.25m." }),
+        beta ? /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(import_jsx_runtime27.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("h3", { className: "bl-h3", children: [
+            "\u0627\u0644\u0645\u0648\u062F\u064A\u0648\u0644 \u0627\u0644\u0639\u0631\u0636\u064A \u2014 \u03B2 = ",
+            mm(beta, 1),
+            "\xB0"
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("table", { className: "bl-table bl-dims", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("tbody", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("tr", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("td", { children: "\u0627\u0644\u0645\u0648\u062F\u064A\u0648\u0644 \u0627\u0644\u0639\u0631\u0636\u064A mt = m \xF7 cos \u03B2" }),
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("td", { children: mm(mt3, 3) })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("tr", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("td", { children: "\u0627\u0644\u062E\u0637\u0648\u0629 \u0627\u0644\u0639\u0631\u0636\u064A\u0629 pt = \u03C0\xB7mt" }),
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("td", { children: mm(pt3, 3) })
+            ] })
+          ] }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { className: "bl-note", children: "\u0627\u0644\u0645\u0648\u062F\u064A\u0648\u0644 \u0627\u0644\u0644\u064A \u0628\u062A\u0643\u062A\u0628\u0647 \u0647\u0648 \u0627\u0644\u0639\u0645\u0648\u062F\u064A mn \u2014 \u062F\u0647 \u0627\u0644\u0644\u064A \u0627\u0644\u0643\u062A\u0627\u0644\u0648\u062C \u0628\u064A\u0643\u062A\u0628\u0647. \u0641\u064A \u0627\u0644\u062A\u0631\u0633 \u0627\u0644\u0645\u0627\u0626\u0644 \u0627\u0644\u0642\u0637\u0631 \u0627\u0644\u062E\u0627\u0631\u062C\u064A da = mn (z \xF7 cos \u03B2 + 2)\u060C \u0648\u0627\u0644\u0642\u0637\u0631 d = mt\xB7z." })
+        ] }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h3", { className: "bl-h3", children: "\u0627\u0644\u0628\u0627\u0643 \u0644\u0627\u0634 \u0627\u0644\u0645\u0633\u0645\u0648\u062D \u2014 \u0639\u0644\u0649 \u062F\u0627\u0626\u0631\u0629 \u0627\u0644\u062E\u0637\u0648\u0629" }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("p", { className: "bl-note", children: [
+          "\u0645\u0648\u062F\u064A\u0648\u0644 ",
+          mm(m, 3),
+          "\u060C \u0635\u0641 ",
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: band.label }),
+          ". \u0644\u062A\u0631\u0633\u064A\u0646 \u062D\u0648\u0627\u0644\u064A 20 \u0633\u0646\u0651\u0629\u060C DIN 3967\u060C \u0633\u0644\u0633\u0644\u0629 \u0627\u0644\u0633\u0645\u0627\u062D\u064A\u0629 a\u2013d \u0648\u062A\u0641\u0627\u0648\u062A 26."
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("table", { className: "bl-table bl-clr", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("th", { children: "\u0627\u0644\u0633\u0644\u0633\u0644\u0629" }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("th", { children: "mm" }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("th", { children: "\xB5m" })
+          ] }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("tbody", { children: band.rows.map(([key, lo2, hi]) => /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("td", { children: key }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("td", { children: [
+              lo2.toFixed(2),
+              " \u2013 ",
+              hi.toFixed(2)
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("td", { children: [
+              Math.round(lo2 * 1e3),
+              " \u2013 ",
+              Math.round(hi * 1e3)
+            ] })
+          ] }, key)) })
+        ] }),
+        !inSeries && !overTable ? /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("p", { className: "bl-note", children: [
+          "\u0627\u0644\u0645\u0648\u062F\u064A\u0648\u0644 ",
+          mm(m, 3),
+          " \u0645\u0634 \u0645\u0646 \u0633\u0644\u0633\u0644\u0629 \u0627\u0644\u0645\u0648\u062F\u064A\u0648\u0644\u0627\u062A \u0627\u0644\u0642\u064A\u0627\u0633\u064A\u0629\u060C \u0641\u062E\u062F\u062A \u0627\u0644\u0635\u0641 \u0627\u0644\u0644\u064A \u0641\u0648\u0642\u0647 (",
+          band.label,
+          ") \u0648\u062F\u0647 \u0628\u064A\u062F\u064A \u0628\u0627\u0643 \u0644\u0627\u0634 \u0623\u0643\u0628\u0631 \u0645\u0646 \u0627\u0644\u0635\u0641 \u0627\u0644\u0644\u064A \u062A\u062D\u062A\u0647."
+        ] }) : null,
+        overTable ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { className: "bl-note", children: "\u0627\u0644\u0645\u0648\u062F\u064A\u0648\u0644 \u0623\u0643\u0628\u0631 \u0645\u0646 \u0622\u062E\u0631 \u0635\u0641 \u0641\u064A \u0627\u0644\u062C\u062F\u0648\u0644 (16 \u2013 20)\u060C \u0641\u0627\u0644\u0642\u064A\u0645 \u062F\u064A \u0628\u062A\u0627\u0639\u0629 \u0635\u0641 16 \u2013 20 \u0648\u0645\u0645\u0643\u0646 \u062A\u0628\u0642\u0649 \u0623\u0635\u063A\u0631 \u0645\u0646 \u0627\u0644\u0644\u0627\u0632\u0645 \u2014 \u0631\u0627\u062C\u0639 \u0643\u062A\u0627\u0644\u0648\u062C \u0627\u0644\u0634\u0631\u0643\u0629." }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h3", { className: "bl-h3", children: "\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0648\u0631\u0634\u0629" }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("table", { className: "bl-table bl-dims", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("tbody", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("td", { children: "\u0627\u0644\u0645\u0633\u062A\u062D\u0633\u0646 0.03 \xD7 m" }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("td", { children: mm(0.03 * m, 3) })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("td", { children: "\u0627\u0644\u0623\u0642\u0635\u0649 0.05 \xD7 m" }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("td", { children: mm(0.05 * m, 3) })
+          ] })
+        ] }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { className: "bl-note", children: "\u0627\u0644\u0642\u0627\u0639\u062F\u0629 \u062F\u064A \u062A\u0642\u062F\u064A\u0631 \u0633\u0631\u064A\u0639 \u0644\u0644\u0645\u064A\u0643\u0627\u0646\u064A\u0643\u0627 \u0627\u0644\u0639\u0627\u0645\u0629. \u0627\u0644\u062C\u062F\u0648\u0644 \u0641\u0648\u0642 \u0647\u0648 \u0627\u0644\u0645\u0631\u062C\u0639\u060C \u0648\u0627\u0644\u0642\u0627\u0639\u062F\u0629 \u0628\u062A\u0641\u064A\u062F \u0644\u0645\u0627 \u0645\u064A\u0643\u0648\u0646\u0634 \u0641\u064A\u0647 \u062C\u062F\u0648\u0644 \u0644\u0644\u062A\u0631\u0633 \u0627\u0644\u0644\u064A \u0642\u062F\u0627\u0645\u0643." }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Go, { title: "\u0627\u0644\u0628\u0627\u0643 \u0644\u0627\u0634 \u0645\u0634 \u0628\u0627\u0644\u0645\u0648\u062F\u064A\u0648\u0644 \u0644\u0648\u062D\u062F\u0647", tone: "warning", children: "\u0646\u0641\u0633 \u0627\u0644\u0645\u0648\u062F\u064A\u0648\u0644 \u0628\u064A\u0637\u0644\u0639 \u0628\u0627\u0643 \u0644\u0627\u0634 \u0645\u062E\u062A\u0644\u0641 \u062D\u0633\u0628 \u0642\u0637\u0631 \u0627\u0644\u062A\u0631\u0633 \u0648\u0645\u0633\u0627\u0641\u0629 \u0627\u0644\u0645\u0631\u0643\u0632 \u0648\u0637\u0631\u064A\u0642\u0629 \u0627\u0644\u062A\u062B\u0628\u064A\u062A \u0648\u062D\u0631\u0627\u0631\u0629 \u0627\u0644\u062A\u0634\u063A\u064A\u0644. \u0627\u0644\u062C\u062F\u0648\u0644 \u062F\u0647 \u0645\u062D\u0633\u0648\u0628 \u0644\u062A\u0631\u0633\u064A\u0646 \u062D\u0648\u0627\u0644\u064A 20 \u0633\u0646\u0651\u0629\u060C \u0641\u0644\u0648 \u0628\u062A\u0638\u0628\u0637 \u0639\u0644\u0649 \u0627\u0644\u0645\u0627\u0643\u064A\u0646\u0629 \u062E\u062F \u0627\u0644\u0642\u0637\u0631 \u0648\u0645\u0633\u0627\u0641\u0629 \u0627\u0644\u0645\u0631\u0643\u0632 \u0641\u064A \u0627\u0644\u062D\u0633\u0628\u0627\u0646." }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("p", { className: "bl-note", children: [
+          "DIN \u0648 JIS \u0628\u064A\u0643\u062A\u0628\u0648\u0627 \u0627\u0644\u0628\u0627\u0643 \u0644\u0627\u0634 \u0627\u0644\u0645\u062D\u064A\u0637\u064A jt \u2014 \u0645\u0642\u0627\u0633 \u0639\u0644\u0649 \u062F\u0627\u0626\u0631\u0629 \u0627\u0644\u062E\u0637\u0648\u0629 \u0641\u064A \u0627\u062A\u062C\u0627\u0647 \u0627\u0644\u062F\u0648\u0631\u0627\u0646. \u0643\u062A\u0627\u0644\u0648\u062C\u0627\u062A \u0643\u062A\u064A\u0631 \u0628\u062A\u0643\u062A\u0628 \u0627\u0644\u0639\u0645\u0648\u062F\u064A \u0639\u0644\u0649 \u0627\u0644\u0633\u0646 jn = jt \xB7 cos \u03B1n \xB7 cos \u03B2\u060C \u0648\u0627\u0644\u0641\u0631\u0642 \u0647\u0646\u0627 cos 20\xB0 \xD7 cos \u03B2 = ",
+          mm(jnFactor, 3),
+          "\u060C \u064A\u0639\u0646\u064A jn \u0623\u0642\u0644 \u0645\u0646 jt \u0628\u0627\u0644\u0646\u0633\u0628\u0629 \u062F\u064A."
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { className: "bl-src", children: "\u0627\u0644\u062A\u0631\u0648\u0633: \u062D\u0633\u0627\u0628\u0627\u062A \u0627\u0644\u062A\u0631\u0633 \u0627\u0644\u0623\u0633\u0637\u0648\u0627\u0646\u064A \u0627\u0644\u0642\u064A\u0627\u0633\u064A \u0628\u0632\u0627\u0648\u064A\u0629 \u0636\u063A\u0637 20\xB0 \u0645\u0646 \u063A\u064A\u0631 \u0625\u0632\u0627\u062D\u0629 \u0628\u0631\u0648\u0641\u0627\u064A\u0644. \u0627\u0644\u0628\u0627\u0643 \u0644\u0627\u0634 \u0645\u0646 \u062C\u062F\u0648\u0644 DIN 3967 (\u0633\u0644\u0633\u0644\u0629 \u0627\u0644\u0633\u0645\u0627\u062D\u064A\u0629 a\u2013d\u060C \u062A\u0641\u0627\u0648\u062A 26)." })
+      ] }) })
+    ] });
+  }
   var INITIAL = (() => {
     try {
       const s = new URLSearchParams(window.location.search).get("q");
@@ -12870,6 +13041,7 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
     }
   })();
   function App() {
+    const [tab, setTab] = (0, import_react30.useState)("bearing");
     const [query, setQuery] = (0, import_react30.useState)(INITIAL);
     const [shown, setShown] = (0, import_react30.useState)(INITIAL);
     const run = (v) => setShown(v);
@@ -12962,42 +13134,51 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
       ] });
     }
     return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(cu, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Fo, { title: "\u0627\u0644\u0631\u0648\u0644\u0645\u0627\u0646\u0627\u062A", fact: DATA.b.length + " \u0645\u0642\u0627\u0633", intro: "\u0627\u0643\u062A\u0628 \u0631\u0642\u0645 \u0627\u0644\u0631\u0648\u0644\u0645\u0627\u0646 \u0643\u0627\u0645\u0644 \u2014 \u0628\u0627\u0644\u0644\u0627\u062D\u0642\u0627\u062A \u0632\u064A C3 \u0648 K \u2014 \u062A\u0637\u0644\u0639 \u0644\u0643 \u0627\u0644\u0645\u0642\u0627\u0633\u0627\u062A \u0648\u0627\u0644\u062E\u0644\u0648\u0635 \u0627\u0644\u062F\u0627\u062E\u0644\u064A." }),
-      /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(Vo, { label: "\u0627\u0628\u062D\u062B", heading: true, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "bl-search", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(
-            "input",
-            {
-              className: "bl-input",
-              type: "text",
-              dir: "ltr",
-              value: query,
-              placeholder: "QJ 304 \xB7 NJ 2208 \xB7 23020K \xB7 6210-2Z",
-              autoCapitalize: "characters",
-              autoCorrect: "off",
-              spellCheck: false,
-              enterKeyHint: "search",
-              onChange: (e2) => {
-                setQuery(e2.target.value);
-                if (!normalize(e2.target.value)) run("");
-              },
-              onKeyDown: (e2) => {
-                if (e2.key === "Enter") {
-                  e2.preventDefault();
-                  run(query);
+      tab === "bearing" ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Fo, { title: "\u0627\u0644\u0631\u0648\u0644\u0645\u0627\u0646\u0627\u062A", fact: DATA.b.length + " \u0645\u0642\u0627\u0633", intro: "\u0627\u0643\u062A\u0628 \u0631\u0642\u0645 \u0627\u0644\u0631\u0648\u0644\u0645\u0627\u0646 \u0643\u0627\u0645\u0644 \u2014 \u0628\u0627\u0644\u0644\u0627\u062D\u0642\u0627\u062A \u0632\u064A C3 \u0648 K \u2014 \u062A\u0637\u0644\u0639 \u0644\u0643 \u0627\u0644\u0645\u0642\u0627\u0633\u0627\u062A \u0648\u0627\u0644\u062E\u0644\u0648\u0635 \u0627\u0644\u062F\u0627\u062E\u0644\u064A." }) : /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Fo, { title: "\u0627\u0644\u062A\u0631\u0648\u0633", fact: "\u0645\u0648\u062F\u064A\u0648\u0644 \u0648\u0639\u062F\u062F \u0633\u0646\u0627\u0646", intro: "\u0627\u0643\u062A\u0628 \u0627\u0644\u0645\u0648\u062F\u064A\u0648\u0644 \u0648\u0639\u062F\u062F \u0627\u0644\u0623\u0633\u0646\u0627\u0646 \u062A\u0637\u0644\u0639 \u0644\u0643 \u0623\u0642\u0637\u0627\u0631 \u0627\u0644\u062A\u0631\u0633 \u0648\u0627\u0644\u0628\u0627\u0643 \u0644\u0627\u0634 \u0627\u0644\u0645\u0633\u0645\u0648\u062D." }),
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "bl-tabs", role: "tablist", "aria-label": "\u0627\u0644\u0642\u0633\u0645", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", role: "tab", "aria-selected": tab === "bearing", className: "bl-tab" + (tab === "bearing" ? " bl-tab-on" : ""), onClick: () => setTab("bearing"), children: "\u0627\u0644\u0631\u0648\u0644\u0645\u0627\u0646\u0627\u062A" }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", role: "tab", "aria-selected": tab === "gear", className: "bl-tab" + (tab === "gear" ? " bl-tab-on" : ""), onClick: () => setTab("gear"), children: "\u0627\u0644\u062A\u0631\u0648\u0633" })
+      ] }),
+      tab === "bearing" ? /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(import_jsx_runtime27.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(Vo, { label: "\u0627\u0628\u062D\u062B", heading: true, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "bl-search", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(
+              "input",
+              {
+                className: "bl-input",
+                type: "text",
+                dir: "ltr",
+                value: query,
+                placeholder: "QJ 304 \xB7 NJ 2208 \xB7 23020K \xB7 6210-2Z",
+                autoCapitalize: "characters",
+                autoCorrect: "off",
+                spellCheck: false,
+                enterKeyHint: "search",
+                onChange: (e2) => {
+                  setQuery(e2.target.value);
+                  if (!normalize(e2.target.value)) run("");
+                },
+                onKeyDown: (e2) => {
+                  if (e2.key === "Enter") {
+                    e2.preventDefault();
+                    run(query);
+                  }
                 }
               }
-            }
-          ),
-          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", className: "bl-btn", onClick: () => run(query), children: "\u062F\u0648\u0651\u0631" })
+            ),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", className: "bl-btn", onClick: () => run(query), children: "\u062F\u0648\u0651\u0631" })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "bl-chips", children: ["QJ 304", "NJ 2208", "3205", "51105", "23020K", "6210-2Z"].map((x2) => /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", className: "bl-chip", onClick: () => {
+            setQuery(x2);
+            run(x2);
+          }, children: x2 }, x2)) })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "bl-chips", children: ["QJ 304", "NJ 2208", "3205", "51105", "23020K", "6210-2Z"].map((x2) => /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", className: "bl-chip", onClick: () => {
-          setQuery(x2);
-          run(x2);
-        }, children: x2 }, x2)) })
-      ] }),
-      body,
-      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Jo, { children: "\u0627\u0644\u0645\u0642\u0627\u0633\u0627\u062A \u0645\u0646 \u0643\u062A\u0627\u0644\u0648\u062C SKF Rolling Bearings (2021) \u0648 NSK E1102m (2013). \u062C\u062F\u0627\u0648\u0644 \u0627\u0644\u062E\u0644\u0648\u0635 \u0645\u0637\u0627\u0628\u0642\u0629 \u0644\u0640 ISO 5753-1: \u0627\u0644\u0642\u0637\u0631\u064A \u0644\u0644\u0643\u0631\u0648\u064A (SKF \u062C\u062F\u0648\u0644 2) \u0648\u0627\u0644\u0623\u0633\u0637\u0648\u0627\u0646\u064A (\u062C\u062F\u0648\u0644 3) \u0648\u0627\u0644\u0630\u0627\u062A\u064A \u0627\u0644\u0627\u062A\u0632\u0627\u0646 \u0627\u0644\u0643\u0631\u0648\u064A (\u062C\u062F\u0648\u0644 4 \u06485 \u0644\u0644\u062A\u062C\u0648\u064A\u0641 \u0627\u0644\u0645\u062E\u0631\u0648\u0637\u064A)\u060C \u0648\u0627\u0644\u0645\u062D\u0648\u0631\u064A \u0644\u0623\u0631\u0628\u0639 \u0646\u0642\u0637 \u0627\u0644\u062A\u0644\u0627\u0645\u0633 (\u062C\u062F\u0648\u0644 9) \u0648\u0627\u0644\u062A\u0644\u0627\u0645\u0633 \u0627\u0644\u0632\u0627\u0648\u064A \u0627\u0644\u0645\u0632\u062F\u0648\u062C (\u062C\u062F\u0648\u0644 8). \u0627\u0644\u0642\u064A\u0645 \u0644\u0631\u0648\u0644\u0645\u0627\u0646 \u063A\u064A\u0631 \u0645\u0631\u0643\u0651\u0628." })
+        body,
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Jo, { children: "\u0627\u0644\u0645\u0642\u0627\u0633\u0627\u062A \u0645\u0646 \u0643\u062A\u0627\u0644\u0648\u062C SKF Rolling Bearings (2021) \u0648 NSK E1102m (2013). \u062C\u062F\u0627\u0648\u0644 \u0627\u0644\u062E\u0644\u0648\u0635 \u0645\u0637\u0627\u0628\u0642\u0629 \u0644\u0640 ISO 5753-1: \u0627\u0644\u0642\u0637\u0631\u064A \u0644\u0644\u0643\u0631\u0648\u064A (SKF \u062C\u062F\u0648\u0644 2) \u0648\u0627\u0644\u0623\u0633\u0637\u0648\u0627\u0646\u064A (\u062C\u062F\u0648\u0644 3) \u0648\u0627\u0644\u0630\u0627\u062A\u064A \u0627\u0644\u0627\u062A\u0632\u0627\u0646 \u0627\u0644\u0643\u0631\u0648\u064A (\u062C\u062F\u0648\u0644 4 \u06485 \u0644\u0644\u062A\u062C\u0648\u064A\u0641 \u0627\u0644\u0645\u062E\u0631\u0648\u0637\u064A)\u060C \u0648\u0627\u0644\u0645\u062D\u0648\u0631\u064A \u0644\u0623\u0631\u0628\u0639 \u0646\u0642\u0637 \u0627\u0644\u062A\u0644\u0627\u0645\u0633 (\u062C\u062F\u0648\u0644 9) \u0648\u0627\u0644\u062A\u0644\u0627\u0645\u0633 \u0627\u0644\u0632\u0627\u0648\u064A \u0627\u0644\u0645\u0632\u062F\u0648\u062C (\u062C\u062F\u0648\u0644 8). \u0627\u0644\u0642\u064A\u0645 \u0644\u0631\u0648\u0644\u0645\u0627\u0646 \u063A\u064A\u0631 \u0645\u0631\u0643\u0651\u0628." })
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(import_jsx_runtime27.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(GearView, {}),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Jo, { children: "\u0644\u0648 \u0627\u0644\u0645\u0648\u062F\u064A\u0648\u0644 \u0645\u0634 \u0645\u062A\u0623\u0643\u062F \u0645\u0646\u0647\u060C \u0642\u064A\u0633 \u0627\u0644\u0642\u0637\u0631 \u0627\u0644\u062E\u0627\u0631\u062C\u064A \u0648\u0639\u062F\u062F \u0627\u0644\u0623\u0633\u0646\u0627\u0646: \u0627\u0644\u0645\u0648\u062F\u064A\u0648\u0644 = \u0627\u0644\u0642\u0637\u0631 \u0627\u0644\u062E\u0627\u0631\u062C\u064A \xF7 (\u0639\u062F\u062F \u0627\u0644\u0623\u0633\u0646\u0627\u0646 + 2)." })
+      ] })
     ] });
   }
 
