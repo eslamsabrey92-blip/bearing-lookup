@@ -12863,11 +12863,10 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
   }
   var GEAR_BL = [
     { upTo: 2.5, label: "\u062D\u062A\u0649 2.5", rows: [["a", 0.27, 0.37], ["b", 0.19, 0.29], ["c", 0.13, 0.23], ["d", 0.09, 0.19]] },
-    { upTo: 6, label: "3 \u2013 6", rows: [["a", 0.36, 0.48], ["b", 0.25, 0.37], ["c", 0.17, 0.29], ["d", 0.12, 0.24]] },
-    { upTo: 12, label: "8 \u2013 12", rows: [["a", 0.5, 0.66], ["b", 0.34, 0.5], ["c", 0.23, 0.39], ["d", 0.16, 0.32]] },
-    { upTo: 20, label: "16 \u2013 20", rows: [["a", 0.66, 0.86], ["b", 0.46, 0.66], ["c", 0.31, 0.51], ["d", 0.22, 0.42]] }
+    { upTo: 6, label: "2.5 \u2013 6", rows: [["a", 0.36, 0.48], ["b", 0.25, 0.37], ["c", 0.17, 0.29], ["d", 0.12, 0.24]] },
+    { upTo: 12, label: "6 \u2013 12", rows: [["a", 0.5, 0.66], ["b", 0.34, 0.5], ["c", 0.23, 0.39], ["d", 0.16, 0.32]] },
+    { upTo: 20, label: "12 \u2013 20", rows: [["a", 0.66, 0.86], ["b", 0.46, 0.66], ["c", 0.31, 0.51], ["d", 0.22, 0.42]] }
   ];
-  var MODULE_SERIES = [0.5, 0.6, 0.8, 1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 16, 20];
   var ALPHA = 20;
   function toNum(v) {
     const t = v.replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 1632)).replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 1776)).replace(/,/g, ".").trim();
@@ -12894,9 +12893,8 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
     const mt3 = m / cosb;
     const pt3 = Math.PI * mt3;
     const jnFactor = Math.cos(ALPHA * Math.PI / 180) * cosb;
-    const band = GEAR_BL.find((row) => m <= row.upTo) || GEAR_BL[GEAR_BL.length - 1];
-    const inSeries = MODULE_SERIES.some((v) => Math.abs(v - m) < 1e-9);
     const overTable = m > 20;
+    const band = overTable ? null : GEAR_BL.find((row) => m <= row.upTo) || null;
     const pick = (mmv, zv) => {
       setMIn(mmv);
       setZIn(zv);
@@ -12975,41 +12973,35 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
           /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { className: "bl-note", children: "\u0627\u0644\u0645\u0648\u062F\u064A\u0648\u0644 \u0627\u0644\u0644\u064A \u0628\u062A\u0643\u062A\u0628\u0647 \u0647\u0648 \u0627\u0644\u0639\u0645\u0648\u062F\u064A mn \u2014 \u062F\u0647 \u0627\u0644\u0644\u064A \u0627\u0644\u0643\u062A\u0627\u0644\u0648\u062C \u0628\u064A\u0643\u062A\u0628\u0647. \u0641\u064A \u0627\u0644\u062A\u0631\u0633 \u0627\u0644\u0645\u0627\u0626\u0644 \u0627\u0644\u0642\u0637\u0631 \u0627\u0644\u062E\u0627\u0631\u062C\u064A da = mn (z \xF7 cos \u03B2 + 2)\u060C \u0648\u0627\u0644\u0642\u0637\u0631 d = mt\xB7z." })
         ] }) : null,
         /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h3", { className: "bl-h3", children: "\u0627\u0644\u0628\u0627\u0643 \u0644\u0627\u0634 \u0627\u0644\u0645\u0633\u0645\u0648\u062D \u2014 \u0639\u0644\u0649 \u062F\u0627\u0626\u0631\u0629 \u0627\u0644\u062E\u0637\u0648\u0629" }),
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("p", { className: "bl-note", children: [
-          "\u0645\u0648\u062F\u064A\u0648\u0644 ",
-          mm(m, 3),
-          "\u060C \u0635\u0641 ",
-          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: band.label }),
-          ". \u0644\u062A\u0631\u0633\u064A\u0646 \u062D\u0648\u0627\u0644\u064A 20 \u0633\u0646\u0651\u0629\u060C DIN 3967\u060C \u0633\u0644\u0633\u0644\u0629 \u0627\u0644\u0633\u0645\u0627\u062D\u064A\u0629 a\u2013d \u0648\u062A\u0641\u0627\u0648\u062A 26."
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("table", { className: "bl-table bl-clr", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("tr", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("th", { children: "\u0627\u0644\u0633\u0644\u0633\u0644\u0629" }),
-            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("th", { children: "mm" }),
-            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("th", { children: "\xB5m" })
-          ] }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("tbody", { children: band.rows.map(([key, lo2, hi]) => /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("tr", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("td", { children: key }),
-            /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("td", { children: [
-              lo2.toFixed(2),
-              " \u2013 ",
-              hi.toFixed(2)
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("td", { children: [
-              Math.round(lo2 * 1e3),
-              " \u2013 ",
-              Math.round(hi * 1e3)
-            ] })
-          ] }, key)) })
-        ] }),
-        !inSeries && !overTable ? /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("p", { className: "bl-note", children: [
-          "\u0627\u0644\u0645\u0648\u062F\u064A\u0648\u0644 ",
-          mm(m, 3),
-          " \u0645\u0634 \u0645\u0646 \u0633\u0644\u0633\u0644\u0629 \u0627\u0644\u0645\u0648\u062F\u064A\u0648\u0644\u0627\u062A \u0627\u0644\u0642\u064A\u0627\u0633\u064A\u0629\u060C \u0641\u062E\u062F\u062A \u0627\u0644\u0635\u0641 \u0627\u0644\u0644\u064A \u0641\u0648\u0642\u0647 (",
-          band.label,
-          ") \u0648\u062F\u0647 \u0628\u064A\u062F\u064A \u0628\u0627\u0643 \u0644\u0627\u0634 \u0623\u0643\u0628\u0631 \u0645\u0646 \u0627\u0644\u0635\u0641 \u0627\u0644\u0644\u064A \u062A\u062D\u062A\u0647."
+        overTable ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Go, { title: "\u0627\u0644\u0645\u0648\u062F\u064A\u0648\u0644 \u0623\u0643\u0628\u0631 \u0645\u0646 20", tone: "warning", children: "\u062C\u062F\u0648\u0644 \u0627\u0644\u0628\u0627\u0643 \u0644\u0627\u0634 \u0627\u0644\u0644\u064A \u0639\u0646\u062F\u064A \u0628\u064A\u0648\u0642\u0641 \u0639\u0646\u062F \u0645\u0648\u062F\u064A\u0648\u0644 20\u060C \u0648\u0641\u0648\u0642 \u0643\u062F\u0647 \u0645\u0641\u064A\u0634 \u0642\u064A\u0645 \u0641\u064A\u0647. \u0644\u0648 \u0627\u0644\u0645\u0648\u062F\u064A\u0648\u0644 \u0623\u0643\u0628\u0631 \u0645\u0646 20 \u0627\u0633\u0623\u0644 \u0627\u0644\u0634\u0631\u0643\u0629 \u0627\u0644\u0645\u0635\u0646\u0639\u0629 \u0623\u0648 \u0631\u0627\u062C\u0639 \u0643\u062A\u0627\u0644\u0648\u062C\u0647\u0627." }) : band ? /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(import_jsx_runtime27.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("p", { className: "bl-note", children: [
+            "\u0645\u0648\u062F\u064A\u0648\u0644 ",
+            mm(m, 3),
+            "\u060C \u0635\u0641 ",
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("b", { children: band.label }),
+            ". \u0627\u0644\u062C\u062F\u0648\u0644 \u0644\u062A\u0631\u0633\u064A\u0646 \u0643\u0644 \u0648\u0627\u062D\u062F \u0641\u064A\u0647 \u062D\u0648\u0627\u0644\u064A 20 \u0633\u0646\u060C DIN 3967\u060C \u0633\u0644\u0633\u0644\u0629 \u0627\u0644\u0633\u0645\u0627\u062D\u064A\u0629 a\u2013d \u0648\u062A\u0641\u0627\u0648\u062A 26."
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("table", { className: "bl-table bl-clr", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("tr", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("th", { children: "\u0627\u0644\u0633\u0644\u0633\u0644\u0629" }),
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("th", { children: "mm" }),
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("th", { children: "\xB5m" })
+            ] }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("tbody", { children: band.rows.map(([key, lo2, hi]) => /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("tr", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("td", { children: key }),
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("td", { children: [
+                lo2.toFixed(2),
+                " \u2013 ",
+                hi.toFixed(2)
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("td", { children: [
+                Math.round(lo2 * 1e3),
+                " \u2013 ",
+                Math.round(hi * 1e3)
+              ] })
+            ] }, key)) })
+          ] })
         ] }) : null,
-        overTable ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { className: "bl-note", children: "\u0627\u0644\u0645\u0648\u062F\u064A\u0648\u0644 \u0623\u0643\u0628\u0631 \u0645\u0646 \u0622\u062E\u0631 \u0635\u0641 \u0641\u064A \u0627\u0644\u062C\u062F\u0648\u0644 (16 \u2013 20)\u060C \u0641\u0627\u0644\u0642\u064A\u0645 \u062F\u064A \u0628\u062A\u0627\u0639\u0629 \u0635\u0641 16 \u2013 20 \u0648\u0645\u0645\u0643\u0646 \u062A\u0628\u0642\u0649 \u0623\u0635\u063A\u0631 \u0645\u0646 \u0627\u0644\u0644\u0627\u0632\u0645 \u2014 \u0631\u0627\u062C\u0639 \u0643\u062A\u0627\u0644\u0648\u062C \u0627\u0644\u0634\u0631\u0643\u0629." }) : null,
         /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h3", { className: "bl-h3", children: "\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0648\u0631\u0634\u0629" }),
         /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("table", { className: "bl-table bl-dims", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("tbody", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("tr", { children: [
@@ -13022,7 +13014,7 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
           ] })
         ] }) }),
         /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { className: "bl-note", children: "\u0627\u0644\u0642\u0627\u0639\u062F\u0629 \u062F\u064A \u062A\u0642\u062F\u064A\u0631 \u0633\u0631\u064A\u0639 \u0644\u0644\u0645\u064A\u0643\u0627\u0646\u064A\u0643\u0627 \u0627\u0644\u0639\u0627\u0645\u0629. \u0627\u0644\u062C\u062F\u0648\u0644 \u0641\u0648\u0642 \u0647\u0648 \u0627\u0644\u0645\u0631\u062C\u0639\u060C \u0648\u0627\u0644\u0642\u0627\u0639\u062F\u0629 \u0628\u062A\u0641\u064A\u062F \u0644\u0645\u0627 \u0645\u064A\u0643\u0648\u0646\u0634 \u0641\u064A\u0647 \u062C\u062F\u0648\u0644 \u0644\u0644\u062A\u0631\u0633 \u0627\u0644\u0644\u064A \u0642\u062F\u0627\u0645\u0643." }),
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Go, { title: "\u0627\u0644\u0628\u0627\u0643 \u0644\u0627\u0634 \u0645\u0634 \u0628\u0627\u0644\u0645\u0648\u062F\u064A\u0648\u0644 \u0644\u0648\u062D\u062F\u0647", tone: "warning", children: "\u0646\u0641\u0633 \u0627\u0644\u0645\u0648\u062F\u064A\u0648\u0644 \u0628\u064A\u0637\u0644\u0639 \u0628\u0627\u0643 \u0644\u0627\u0634 \u0645\u062E\u062A\u0644\u0641 \u062D\u0633\u0628 \u0642\u0637\u0631 \u0627\u0644\u062A\u0631\u0633 \u0648\u0645\u0633\u0627\u0641\u0629 \u0627\u0644\u0645\u0631\u0643\u0632 \u0648\u0637\u0631\u064A\u0642\u0629 \u0627\u0644\u062A\u062B\u0628\u064A\u062A \u0648\u062D\u0631\u0627\u0631\u0629 \u0627\u0644\u062A\u0634\u063A\u064A\u0644. \u0627\u0644\u062C\u062F\u0648\u0644 \u062F\u0647 \u0645\u062D\u0633\u0648\u0628 \u0644\u062A\u0631\u0633\u064A\u0646 \u062D\u0648\u0627\u0644\u064A 20 \u0633\u0646\u0651\u0629\u060C \u0641\u0644\u0648 \u0628\u062A\u0638\u0628\u0637 \u0639\u0644\u0649 \u0627\u0644\u0645\u0627\u0643\u064A\u0646\u0629 \u062E\u062F \u0627\u0644\u0642\u0637\u0631 \u0648\u0645\u0633\u0627\u0641\u0629 \u0627\u0644\u0645\u0631\u0643\u0632 \u0641\u064A \u0627\u0644\u062D\u0633\u0628\u0627\u0646." }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Go, { title: "\u0627\u0644\u0628\u0627\u0643 \u0644\u0627\u0634 \u0645\u0634 \u0628\u0627\u0644\u0645\u0648\u062F\u064A\u0648\u0644 \u0644\u0648\u062D\u062F\u0647", tone: "warning", children: "\u0646\u0641\u0633 \u0627\u0644\u0645\u0648\u062F\u064A\u0648\u0644 \u0628\u064A\u0637\u0644\u0639 \u0628\u0627\u0643 \u0644\u0627\u0634 \u0645\u062E\u062A\u0644\u0641 \u062D\u0633\u0628 \u0642\u0637\u0631 \u0627\u0644\u062A\u0631\u0633 \u0648\u0645\u0633\u0627\u0641\u0629 \u0627\u0644\u0645\u0631\u0643\u0632 \u0648\u0637\u0631\u064A\u0642\u0629 \u0627\u0644\u062A\u062B\u0628\u064A\u062A \u0648\u062D\u0631\u0627\u0631\u0629 \u0627\u0644\u062A\u0634\u063A\u064A\u0644. \u0627\u0644\u062C\u062F\u0648\u0644 \u062F\u0647 \u0645\u062D\u0633\u0648\u0628 \u0644\u062A\u0631\u0633\u064A\u0646 \u0643\u0644 \u0648\u0627\u062D\u062F \u0641\u064A\u0647 \u062D\u0648\u0627\u0644\u064A 20 \u0633\u0646\u060C \u0641\u0644\u0648 \u0628\u062A\u0638\u0628\u0637 \u0639\u0644\u0649 \u0627\u0644\u0645\u0627\u0643\u064A\u0646\u0629 \u062E\u062F \u0627\u0644\u0642\u0637\u0631 \u0648\u0645\u0633\u0627\u0641\u0629 \u0627\u0644\u0645\u0631\u0643\u0632 \u0641\u064A \u0627\u0644\u062D\u0633\u0628\u0627\u0646." }),
         /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("p", { className: "bl-note", children: [
           "DIN \u0648 JIS \u0628\u064A\u0643\u062A\u0628\u0648\u0627 \u0627\u0644\u0628\u0627\u0643 \u0644\u0627\u0634 \u0627\u0644\u0645\u062D\u064A\u0637\u064A jt \u2014 \u0645\u0642\u0627\u0633 \u0639\u0644\u0649 \u062F\u0627\u0626\u0631\u0629 \u0627\u0644\u062E\u0637\u0648\u0629 \u0641\u064A \u0627\u062A\u062C\u0627\u0647 \u0627\u0644\u062F\u0648\u0631\u0627\u0646. \u0643\u062A\u0627\u0644\u0648\u062C\u0627\u062A \u0643\u062A\u064A\u0631 \u0628\u062A\u0643\u062A\u0628 \u0627\u0644\u0639\u0645\u0648\u062F\u064A \u0639\u0644\u0649 \u0627\u0644\u0633\u0646 jn = jt \xB7 cos \u03B1n \xB7 cos \u03B2\u060C \u0648\u0627\u0644\u0641\u0631\u0642 \u0647\u0646\u0627 cos 20\xB0 \xD7 cos \u03B2 = ",
           mm(jnFactor, 3),
