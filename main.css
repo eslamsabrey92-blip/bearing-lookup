@@ -5233,4 +5233,56 @@ body {
   width: 100%;
   box-sizing: border-box;
 }
+.bl-choice {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: right;
+  border: 1.5px solid var(--ds-hairline, #e2e8f0);
+  border-radius: 14px;
+  background: #fff;
+  padding: 16px 16px 14px;
+  margin: 0 0 10px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.bl-choice:last-child {
+  margin-bottom: 0;
+}
+.bl-choice-title {
+  display: block;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ds-ink, #0f172a);
+}
+.bl-choice-sub {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #0e7490;
+  margin-top: 2px;
+  direction: ltr;
+  text-align: right;
+}
+.bl-choice-desc {
+  display: block;
+  font-size: 13px;
+  color: var(--ds-ink-2, #475569);
+  margin-top: 6px;
+}
+.bl-topbar {
+  display: flex;
+  margin: 0 0 10px;
+}
+.bl-back {
+  border: 0;
+  background: #eef2f6;
+  color: #0e7490;
+  border-radius: 999px;
+  padding: 7px 13px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
 /*! tailwindcss v3.4.19 | MIT License | https://tailwindcss.com*/

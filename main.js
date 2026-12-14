@@ -13033,7 +13033,23 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
     }
   })();
   function App() {
-    const [tab, setTab] = (0, import_react30.useState)("bearing");
+    const [tab, setTab] = (0, import_react30.useState)(INITIAL ? "bearing" : "home");
+    const go2 = (next) => {
+      setTab(next);
+      try {
+        window.history.pushState({ section: next }, "");
+      } catch (e2) {
+      }
+    };
+    import_react30.default.useEffect(() => {
+      const onPop = () => {
+        const state = window.history.state;
+        const section = state && state.section;
+        setTab(section === "bearing" || section === "gear" ? section : "home");
+      };
+      window.addEventListener("popstate", onPop);
+      return () => window.removeEventListener("popstate", onPop);
+    }, []);
     const [query, setQuery] = (0, import_react30.useState)(INITIAL);
     const [shown, setShown] = (0, import_react30.useState)(INITIAL);
     const run = (v) => setShown(v);
@@ -13125,11 +13141,33 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
         /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Go, { title: "\u0645\u0634 \u0647\u062E\u0645\u0651\u0646 \u0645\u0642\u0627\u0633\u0627\u062A", tone: "warning", children: "\u0644\u0648 \u0627\u0644\u0631\u0642\u0645 \u0645\u0643\u062A\u0648\u0628 \u0639\u0644\u0649 \u0627\u0644\u0631\u0648\u0644\u0645\u0627\u0646 \u0646\u0641\u0633\u0647 \u0623\u0648 \u0641\u064A \u0643\u062A\u0627\u0644\u0648\u062C \u0627\u0644\u0645\u0635\u0646\u0639\u060C \u0627\u0628\u0639\u062A\u0647\u0648\u0644\u064A \u0648\u0623\u0636\u064A\u0641\u0647." })
       ] });
     }
+    if (tab === "home") {
+      return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(cu, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Fo, { title: "\u0627\u0644\u0631\u0648\u0644\u0645\u0627\u0646\u0627\u062A \u0648\u0627\u0644\u062A\u0631\u0648\u0633", fact: DATA.b.length + " \u0645\u0642\u0627\u0633 \xB7 \u062D\u0633\u0627\u0628 \u062A\u0631\u0648\u0633", intro: "\u0627\u062E\u062A\u0627\u0631 \u0627\u0644\u0642\u0633\u0645: \u0645\u0642\u0627\u0633\u0627\u062A \u0627\u0644\u0631\u0648\u0644\u0645\u0627\u0646 \u0648\u0627\u0644\u062E\u0644\u0648\u0635 \u0627\u0644\u062F\u0627\u062E\u0644\u064A\u060C \u0648\u0644\u0627 \u062D\u0633\u0627\u0628 \u0627\u0644\u062A\u0631\u0633 \u0648\u0627\u0644\u0628\u0627\u0643 \u0644\u0627\u0634." }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(Vo, { label: "\u0627\u062E\u062A\u0627\u0631 \u0627\u0644\u0642\u0633\u0645", heading: true, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("button", { type: "button", className: "bl-choice", onClick: () => go2("bearing"), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "bl-choice-title", children: "\u0627\u0644\u0631\u0648\u0644\u0645\u0627\u0646\u0627\u062A" }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "bl-choice-sub", children: "Bearing lookup" }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("span", { className: "bl-choice-desc", children: [
+              DATA.b.length,
+              " \u0645\u0642\u0627\u0633 \xB7 \u0627\u0644\u0645\u0642\u0627\u0633\u0627\u062A \u0648\u0627\u0644\u062E\u0644\u0648\u0635 \u0627\u0644\u062F\u0627\u062E\u0644\u064A \u0628\u0627\u0644\u0644\u0627\u062D\u0642\u0627\u062A \u0632\u064A C3 \u0648 K"
+            ] })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("button", { type: "button", className: "bl-choice", onClick: () => go2("gear"), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "bl-choice-title", children: "\u0627\u0644\u062A\u0631\u0648\u0633" }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "bl-choice-sub", children: "Gear calculator" }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "bl-choice-desc", children: "\u0623\u0642\u0637\u0627\u0631 \u0627\u0644\u062A\u0631\u0633 \u0648\u0627\u0644\u0628\u0627\u0643 \u0644\u0627\u0634 \u0645\u0646 \u0627\u0644\u0645\u0648\u062F\u064A\u0648\u0644 \u0648\u0639\u062F\u062F \u0627\u0644\u0623\u0633\u0646\u0627\u0646" })
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Jo, { children: "\u0627\u0644\u0645\u0642\u0627\u0633\u0627\u062A \u0645\u0646 \u0643\u062A\u0627\u0644\u0648\u062C SKF Rolling Bearings (2021) \u0648 NSK E1102m (2013). \u062D\u0633\u0627\u0628 \u0627\u0644\u062A\u0631\u0648\u0633 \u0644\u0644\u062A\u0631\u0633 \u0627\u0644\u0623\u0633\u0637\u0648\u0627\u0646\u064A \u0627\u0644\u0642\u064A\u0627\u0633\u064A \u0628\u0632\u0627\u0648\u064A\u0629 \u0636\u063A\u0637 20\xB0\u060C \u0648\u0627\u0644\u0628\u0627\u0643 \u0644\u0627\u0634 \u0645\u0646 DIN 3967." })
+      ] });
+    }
     return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(cu, { children: [
       tab === "bearing" ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Fo, { title: "\u0627\u0644\u0631\u0648\u0644\u0645\u0627\u0646\u0627\u062A", fact: DATA.b.length + " \u0645\u0642\u0627\u0633", intro: "\u0627\u0643\u062A\u0628 \u0631\u0642\u0645 \u0627\u0644\u0631\u0648\u0644\u0645\u0627\u0646 \u0643\u0627\u0645\u0644 \u2014 \u0628\u0627\u0644\u0644\u0627\u062D\u0642\u0627\u062A \u0632\u064A C3 \u0648 K \u2014 \u062A\u0637\u0644\u0639 \u0644\u0643 \u0627\u0644\u0645\u0642\u0627\u0633\u0627\u062A \u0648\u0627\u0644\u062E\u0644\u0648\u0635 \u0627\u0644\u062F\u0627\u062E\u0644\u064A." }) : /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Fo, { title: "\u0627\u0644\u062A\u0631\u0648\u0633", fact: "\u0645\u0648\u062F\u064A\u0648\u0644 \u0648\u0639\u062F\u062F \u0633\u0646\u0627\u0646", intro: "\u0627\u0643\u062A\u0628 \u0627\u0644\u0645\u0648\u062F\u064A\u0648\u0644 \u0648\u0639\u062F\u062F \u0627\u0644\u0623\u0633\u0646\u0627\u0646 \u062A\u0637\u0644\u0639 \u0644\u0643 \u0623\u0642\u0637\u0627\u0631 \u0627\u0644\u062A\u0631\u0633 \u0648\u0627\u0644\u0628\u0627\u0643 \u0644\u0627\u0634 \u0627\u0644\u0645\u0633\u0645\u0648\u062D." }),
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "bl-topbar", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", className: "bl-back", onClick: () => go2("home"), children: "\u2192 \u0631\u062C\u0648\u0639 \u0644\u0644\u0642\u0627\u0626\u0645\u0629" }) }),
       /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "bl-tabs", role: "tablist", "aria-label": "\u0627\u0644\u0642\u0633\u0645", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", role: "tab", "aria-selected": tab === "bearing", className: "bl-tab" + (tab === "bearing" ? " bl-tab-on" : ""), onClick: () => setTab("bearing"), children: "\u0627\u0644\u0631\u0648\u0644\u0645\u0627\u0646\u0627\u062A" }),
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", role: "tab", "aria-selected": tab === "gear", className: "bl-tab" + (tab === "gear" ? " bl-tab-on" : ""), onClick: () => setTab("gear"), children: "\u0627\u0644\u062A\u0631\u0648\u0633" })
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", role: "tab", "aria-selected": tab === "bearing", className: "bl-tab" + (tab === "bearing" ? " bl-tab-on" : ""), onClick: () => go2("bearing"), children: "\u0627\u0644\u0631\u0648\u0644\u0645\u0627\u0646\u0627\u062A" }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", role: "tab", "aria-selected": tab === "gear", className: "bl-tab" + (tab === "gear" ? " bl-tab-on" : ""), onClick: () => go2("gear"), children: "\u0627\u0644\u062A\u0631\u0648\u0633" })
       ] }),
       tab === "bearing" ? /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(import_jsx_runtime27.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(Vo, { label: "\u0627\u0628\u062D\u062B", heading: true, children: [

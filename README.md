@@ -41,7 +41,7 @@ built by the Files compiler. To ship a change here:
 2. Re-export its compiled `main.js` and `main.css` from the published revision (the asset host behind
    the published page serves both, with the revision's lease token).
 3. Rewrite the 13 `url("https://…/assets/…")` font references in `main.css` to `url("assets/…")`.
-4. Bump `VERSION` in `sw.js` (for example `bearing-v4`) so installed copies fetch the new files
+4. Bump `VERSION` in `sw.js` (for example `bearing-v5`) so installed copies fetch the new files
    instead of serving the old ones from cache.
 
 ## Notes
