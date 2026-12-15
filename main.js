@@ -13024,6 +13024,124 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
       ] }) })
     ] });
   }
+  // ---- dimension reverse lookup ----
+  var DIM_TYPE_KEYS = Object.keys(TYPES).filter((t) => DATA.b.some((r) => r[1] === t));
+  var DIM_TOL = 0.6;
+  var DIM_SHOWN = 80;
+  function dimRows(d, D2, B2, type) {
+    const out = [];
+    for (const r of DATA.b) {
+      if (type && r[1] !== type) continue;
+      if (d !== null && Math.abs(Number(r[2]) - d) > DIM_TOL) continue;
+      if (D2 !== null && Math.abs(Number(r[3]) - D2) > DIM_TOL) continue;
+      if (B2 !== null && Math.abs(Number(r[4]) - B2) > DIM_TOL) continue;
+      out.push(r);
+    }
+    out.sort((a, b) => a[2] - b[2] || a[3] - b[3] || a[4] - b[4] || String(a[0]).localeCompare(String(b[0])));
+    return out;
+  }
+  function dimNearest(d, D2, B2, type, limit) {
+    const scored = [];
+    for (const r of DATA.b) {
+      if (type && r[1] !== type) continue;
+      let dist = 0;
+      if (d !== null) dist += Math.abs(Number(r[2]) - d);
+      if (D2 !== null) dist += Math.abs(Number(r[3]) - D2);
+      if (B2 !== null) dist += Math.abs(Number(r[4]) - B2);
+      if (dist <= 6) scored.push([dist, r]);
+    }
+    scored.sort((a, b) => a[0] - b[0] || a[1][2] - b[1][2]);
+    return scored.slice(0, limit).map((x) => x[1]);
+  }
+  function DimRow({ row, onOpen }) {
+    const h = import_react30.default.createElement;
+    const T = TYPES[row[1]] || { ar: row[1], en: row[1] };
+    return h("button", {
+      type: "button",
+      className: "bl-choice",
+      onClick: () => onOpen(String(row[0]))
+    },
+      h("span", { className: "bl-choice-title", dir: "ltr" }, String(row[0])),
+      h("span", { className: "bl-choice-sub" }, T.ar),
+      h("span", { className: "bl-choice-desc", dir: "ltr" }, Number(row[2]) + " \xD7 " + Number(row[3]) + " \xD7 " + Number(row[4]) + " mm")
+    );
+  }
+  function DimSearch({ onOpen }) {
+    const h = import_react30.default.createElement;
+    const F = import_react30.default.Fragment;
+    const [dIn, setDIn] = import_react30.default.useState("");
+    const [DIn, setDRow] = import_react30.default.useState("");
+    const [BIn, setBIn] = import_react30.default.useState("");
+    const [type, setType] = import_react30.default.useState("");
+    const dRaw = toNum(dIn), DRaw = toNum(DIn), BRaw = toNum(BIn);
+    const d = isFinite(dRaw) && dRaw > 0 ? dRaw : null;
+    const D2 = isFinite(DRaw) && DRaw > 0 ? DRaw : null;
+    const B2 = isFinite(BRaw) && BRaw > 0 ? BRaw : null;
+    const any = d !== null || D2 !== null || B2 !== null;
+    const rows = any ? dimRows(d, D2, B2, type) : [];
+    const nearest = any && !rows.length ? dimNearest(d, D2, B2, type, 5) : [];
+    const field = (label, value, set, ph) => h("label", { className: "bl-field" },
+      h("span", null, label),
+      h("input", {
+        className: "bl-input",
+        type: "text",
+        inputMode: "decimal",
+        dir: "ltr",
+        placeholder: ph,
+        value: value,
+        onChange: (e) => set(e.target.value)
+      })
+    );
+    const pick = (dv, Dv, Bv) => {
+      setDIn(dv);
+      setDRow(Dv);
+      setBIn(Bv);
+    };
+    let out = null;
+    if (!any) {
+      out = h("p", { className: "bl-note" }, "\u0627\u0643\u062A\u0628 \u0627\u0644\u0642\u0637\u0631 \u0627\u0644\u062F\u0627\u062E\u0644\u064A d \u0623\u0648 \u0627\u0644\u062E\u0627\u0631\u062C\u064A D \u0623\u0648 \u0627\u0644\u0639\u0631\u0636 B \u2014 \u0648\u0627\u062D\u062F \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644 \u2014 \u0648\u0627\u062E\u062A\u0627\u0631 \u0627\u0644\u0646\u0648\u0639 \u0644\u0648 \u0639\u0627\u064A\u0632 \u062A\u0636\u064A\u0651\u0642 \u0627\u0644\u0628\u062D\u062B.");
+    } else if (!rows.length) {
+      out = h(F, null,
+        h("p", { className: "bl-note" }, "\u0645\u0641\u064A\u0634 \u0631\u0648\u0644\u0645\u0627\u0646 \u0641\u064A \u0627\u0644\u0643\u062A\u0627\u0644\u0648\u062C \u0628\u0627\u0644\u0645\u0642\u0627\u0633\u0627\u062A \u062F\u064A" + (type ? " \u0644\u0644\u0646\u0648\u0639 \u062F\u0647" : "") + "."),
+        nearest.length ? h(F, null,
+          h("h3", { className: "bl-h3" }, "\u0623\u0642\u0631\u0628 \u0645\u0642\u0627\u0633\u0627\u062A"),
+          nearest.map((r) => h(DimRow, { key: "n" + r[0], row: r, onOpen: onOpen }))
+        ) : h("p", { className: "bl-note" }, "\u0648\u062C\u0631\u0628\u062A \u0623\u062F\u0648\u0631 \u0639\u0644\u0649 \u0623\u0642\u0631\u0628 \u0645\u0642\u0627\u0633\u060C \u0648\u0645\u0641\u064A\u0634 \u062D\u0627\u062C\u0629 \u0642\u0631\u064A\u0628\u0629 \u0643\u0645\u0627\u0646. \u0627\u062A\u0623\u0643\u062F \u0645\u0646 \u0627\u0644\u0642\u064A\u0627\u0633 \u0623\u0648 \u063A\u064A\u0651\u0631 \u0627\u0644\u0646\u0648\u0639.")
+      );
+    } else {
+      out = h(F, null,
+        h("h3", { className: "bl-h3" }, rows.length === 1 ? "\u0631\u0648\u0644\u0645\u0627\u0646 \u0648\u0627\u062D\u062F \u0645\u0637\u0627\u0628\u0642" : rows.length + " \u0631\u0648\u0644\u0645\u0627\u0646 \u0645\u0637\u0627\u0628\u0642"),
+        rows.slice(0, DIM_SHOWN).map((r) => h(DimRow, { key: r[0], row: r, onOpen: onOpen })),
+        rows.length > DIM_SHOWN ? h("p", { className: "bl-note" }, "\u0641\u064A\u0647 " + rows.length + " \u0646\u062A\u064A\u062C\u0629\u060C \u0648\u062F\u0647 \u0623\u0648\u0644 " + DIM_SHOWN + ". \u0636\u064A\u0651\u0642 \u0627\u0644\u0628\u062D\u062B \u0628\u0627\u0644\u0646\u0648\u0639 \u0623\u0648 \u0628\u0632\u064A\u0627\u062F\u0629 \u0645\u0642\u0627\u0633 \u062A\u0627\u0646\u064A.") : null,
+        h("p", { className: "bl-note" }, "\u062F\u0648\u0633 \u0639\u0644\u0649 \u0623\u064A \u0631\u0642\u0645 \u062A\u0634\u0648\u0641 \u0645\u0642\u0627\u0633\u0627\u062A\u0647 \u0643\u0627\u0645\u0644\u0629 \u0648\u062C\u062F\u0648\u0644 \u0627\u0644\u062E\u0644\u0648\u0635 \u0627\u0644\u062F\u0627\u062E\u0644\u064A.")
+      );
+    }
+    return h(F, null,
+      h("div", { className: "bl-fields" },
+        field("\u0627\u0644\u0642\u0637\u0631 \u0627\u0644\u062F\u0627\u062E\u0644\u064A d (mm)", dIn, setDIn, "25"),
+        field("\u0627\u0644\u0642\u0637\u0631 \u0627\u0644\u062E\u0627\u0631\u062C\u064A D (mm)", DIn, setDRow, "52"),
+        field("\u0627\u0644\u0639\u0631\u0636 B \u0623\u0648 \u0627\u0644\u0627\u0631\u062A\u0641\u0627\u0639 H (mm)", BIn, setBIn, "15"),
+        h("label", { className: "bl-field" },
+          h("span", null, "\u0627\u0644\u0646\u0648\u0639"),
+          h("select", {
+            className: "bl-input",
+            value: type,
+            onChange: (e) => setType(e.target.value)
+          },
+            h("option", { value: "" }, "\u0643\u0644 \u0627\u0644\u0623\u0646\u0648\u0627\u0639"),
+            DIM_TYPE_KEYS.map((t) => h("option", { key: t, value: t }, TYPES[t].ar))
+          )
+        )
+      ),
+      h("div", { className: "bl-chips" },
+        [["25", "52", "15"], ["30", "62", "16"], ["35", "72", "17"], ["40", "80", "18"], ["50", "90", "20"]].map((c) =>
+          h("button", { key: c.join("-"), type: "button", className: "bl-chip", onClick: () => pick(c[0], c[1], c[2]) }, "d" + c[0] + " \xB7 D" + c[1] + " \xB7 B" + c[2])),
+        h("button", { key: "clear", type: "button", className: "bl-chip", onClick: () => pick("", "", "") }, "\u0627\u0645\u0633\u062D")
+      ),
+      h("p", { className: "bl-note" }, "\u0627\u0644\u0628\u062D\u062B \u0628\u064A\u0642\u0628\u0644 \u0641\u0631\u0642 \u0644\u062D\u062F 0.6 mm \u0641\u064A \u0627\u0644\u0645\u0642\u0627\u0633 \u0639\u0634\u0627\u0646 \u0627\u0644\u0642\u064A\u0627\u0633 \u0628\u0627\u0644\u0643\u0627\u0644\u064A\u0628\u0631. \u0633\u064A\u0628 \u0623\u064A \u062E\u0627\u0646\u0629 \u0641\u0627\u0636\u064A\u0629 \u0644\u0648 \u0645\u0634 \u0639\u0627\u0631\u0641\u0647\u0627."),
+      out
+    );
+  }
   var INITIAL = (() => {
     try {
       const s = new URLSearchParams(window.location.search).get("q");
@@ -13034,6 +13152,7 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
   })();
   function App() {
     const [tab, setTab] = (0, import_react30.useState)(INITIAL ? "bearing" : "home");
+    const [mode, setMode] = import_react30.default.useState("num");
     const go2 = (next) => {
       setTab(next);
       try {
@@ -13150,7 +13269,7 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
             /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "bl-choice-sub", children: "Bearing lookup" }),
             /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("span", { className: "bl-choice-desc", children: [
               DATA.b.length,
-              " \u0645\u0642\u0627\u0633 \xB7 \u0627\u0644\u0645\u0642\u0627\u0633\u0627\u062A \u0648\u0627\u0644\u062E\u0644\u0648\u0635 \u0627\u0644\u062F\u0627\u062E\u0644\u064A \u0628\u0627\u0644\u0644\u0627\u062D\u0642\u0627\u062A \u0632\u064A C3 \u0648 K"
+              " \u0645\u0642\u0627\u0633 \xB7 \u0628\u0627\u0644\u0631\u0642\u0645 \u0623\u0648 \u0628\u0627\u0644\u0645\u0642\u0627\u0633\u0627\u062A\u060C \u0648\u0627\u0644\u062E\u0644\u0648\u0635 \u0627\u0644\u062F\u0627\u062E\u0644\u064A \u0628\u0627\u0644\u0644\u0627\u062D\u0642\u0627\u062A \u0632\u064A C3 \u0648 K"
             ] })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("button", { type: "button", className: "bl-choice", onClick: () => go2("gear"), children: [
@@ -13163,14 +13282,19 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
       ] });
     }
     return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(cu, { children: [
-      tab === "bearing" ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Fo, { title: "\u0627\u0644\u0631\u0648\u0644\u0645\u0627\u0646\u0627\u062A", fact: DATA.b.length + " \u0645\u0642\u0627\u0633", intro: "\u0627\u0643\u062A\u0628 \u0631\u0642\u0645 \u0627\u0644\u0631\u0648\u0644\u0645\u0627\u0646 \u0643\u0627\u0645\u0644 \u2014 \u0628\u0627\u0644\u0644\u0627\u062D\u0642\u0627\u062A \u0632\u064A C3 \u0648 K \u2014 \u062A\u0637\u0644\u0639 \u0644\u0643 \u0627\u0644\u0645\u0642\u0627\u0633\u0627\u062A \u0648\u0627\u0644\u062E\u0644\u0648\u0635 \u0627\u0644\u062F\u0627\u062E\u0644\u064A." }) : /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Fo, { title: "\u0627\u0644\u062A\u0631\u0648\u0633", fact: "\u0645\u0648\u062F\u064A\u0648\u0644 \u0648\u0639\u062F\u062F \u0633\u0646\u0627\u0646", intro: "\u0627\u0643\u062A\u0628 \u0627\u0644\u0645\u0648\u062F\u064A\u0648\u0644 \u0648\u0639\u062F\u062F \u0627\u0644\u0623\u0633\u0646\u0627\u0646 \u062A\u0637\u0644\u0639 \u0644\u0643 \u0623\u0642\u0637\u0627\u0631 \u0627\u0644\u062A\u0631\u0633 \u0648\u0627\u0644\u0628\u0627\u0643 \u0644\u0627\u0634 \u0627\u0644\u0645\u0633\u0645\u0648\u062D." }),
+      tab === "bearing" ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Fo, { title: "\u0627\u0644\u0631\u0648\u0644\u0645\u0627\u0646\u0627\u062A", fact: DATA.b.length + " \u0645\u0642\u0627\u0633", intro: "\u0627\u0643\u062A\u0628 \u0631\u0642\u0645 \u0627\u0644\u0631\u0648\u0644\u0645\u0627\u0646 \u0643\u0627\u0645\u0644 \u0628\u0627\u0644\u0644\u0627\u062D\u0642\u0627\u062A\u060C \u0623\u0648 \u0627\u062F\u062E\u0644 \u0627\u0644\u0645\u0642\u0627\u0633\u0627\u062A \u0648\u0627\u062E\u062A\u0627\u0631 \u0627\u0644\u0646\u0648\u0639\u060C \u062A\u0637\u0644\u0639 \u0644\u0643 \u0627\u0644\u0623\u0631\u0642\u0627\u0645 \u0648\u0627\u0644\u0645\u0642\u0627\u0633\u0627\u062A \u0648\u0627\u0644\u062E\u0644\u0648\u0635 \u0627\u0644\u062F\u0627\u062E\u0644\u064A." }) : /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Fo, { title: "\u0627\u0644\u062A\u0631\u0648\u0633", fact: "\u0645\u0648\u062F\u064A\u0648\u0644 \u0648\u0639\u062F\u062F \u0633\u0646\u0627\u0646", intro: "\u0627\u0643\u062A\u0628 \u0627\u0644\u0645\u0648\u062F\u064A\u0648\u0644 \u0648\u0639\u062F\u062F \u0627\u0644\u0623\u0633\u0646\u0627\u0646 \u062A\u0637\u0644\u0639 \u0644\u0643 \u0623\u0642\u0637\u0627\u0631 \u0627\u0644\u062A\u0631\u0633 \u0648\u0627\u0644\u0628\u0627\u0643 \u0644\u0627\u0634 \u0627\u0644\u0645\u0633\u0645\u0648\u062D." }),
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "bl-topbar", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", className: "bl-back", onClick: () => go2("home"), children: "\u2192 \u0631\u062C\u0648\u0639 \u0644\u0644\u0642\u0627\u0626\u0645\u0629" }) }),
       /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "bl-tabs", role: "tablist", "aria-label": "\u0627\u0644\u0642\u0633\u0645", children: [
         /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", role: "tab", "aria-selected": tab === "bearing", className: "bl-tab" + (tab === "bearing" ? " bl-tab-on" : ""), onClick: () => go2("bearing"), children: "\u0627\u0644\u0631\u0648\u0644\u0645\u0627\u0646\u0627\u062A" }),
         /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", role: "tab", "aria-selected": tab === "gear", className: "bl-tab" + (tab === "gear" ? " bl-tab-on" : ""), onClick: () => go2("gear"), children: "\u0627\u0644\u062A\u0631\u0648\u0633" })
       ] }),
       tab === "bearing" ? /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(import_jsx_runtime27.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(Vo, { label: "\u0627\u0628\u062D\u062B", heading: true, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "bl-tabs", role: "tablist", "aria-label": "\u0637\u0631\u064A\u0642\u0629 \u0627\u0644\u0628\u062D\u062B", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", role: "tab", "aria-selected": mode === "num", className: "bl-tab" + (mode === "num" ? " bl-tab-on" : ""), onClick: () => setMode("num"), children: "\u0628\u0627\u0644\u0631\u0642\u0645" }),
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", role: "tab", "aria-selected": mode === "dim", className: "bl-tab" + (mode === "dim" ? " bl-tab-on" : ""), onClick: () => setMode("dim"), children: "\u0628\u0627\u0644\u0645\u0642\u0627\u0633\u0627\u062A" })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { style: { display: mode === "dim" ? void 0 : "none" }, children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Vo, { label: "\u0627\u0628\u062D\u062B \u0628\u0627\u0644\u0645\u0642\u0627\u0633\u0627\u062A", heading: true, children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(DimSearch, { onOpen: (code) => { setQuery(code); run(code); setMode("num"); } }) }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { style: { display: mode === "num" ? void 0 : "none" }, children: /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(Vo, { label: "\u0627\u0628\u062D\u062B", heading: true, children: [
           /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "bl-search", children: [
             /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(
               "input",
@@ -13196,14 +13320,14 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
                 }
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", className: "bl-btn", onClick: () => run(query), children: "\u062F\u0648\u0651\u0631" })
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", className: "bl-btn", onClick: () => run(query), children: "\u0628\u062D\u062B" })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "bl-chips", children: ["QJ 304", "NJ 2208", "3205", "51105", "23020K", "6210-2Z"].map((x2) => /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", className: "bl-chip", onClick: () => {
             setQuery(x2);
             run(x2);
           }, children: x2 }, x2)) })
-        ] }),
-        body,
+        ] }) }),
+        mode === "num" ? body : null,
         /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Jo, { children: "\u0627\u0644\u0645\u0642\u0627\u0633\u0627\u062A \u0645\u0646 \u0643\u062A\u0627\u0644\u0648\u062C SKF Rolling Bearings (2021) \u0648 NSK E1102m (2013). \u062C\u062F\u0627\u0648\u0644 \u0627\u0644\u062E\u0644\u0648\u0635 \u0645\u0637\u0627\u0628\u0642\u0629 \u0644\u0640 ISO 5753-1: \u0627\u0644\u0642\u0637\u0631\u064A \u0644\u0644\u0643\u0631\u0648\u064A (SKF \u062C\u062F\u0648\u0644 2) \u0648\u0627\u0644\u0623\u0633\u0637\u0648\u0627\u0646\u064A (\u062C\u062F\u0648\u0644 3) \u0648\u0627\u0644\u0630\u0627\u062A\u064A \u0627\u0644\u0627\u062A\u0632\u0627\u0646 \u0627\u0644\u0643\u0631\u0648\u064A (\u062C\u062F\u0648\u0644 4 \u06485 \u0644\u0644\u062A\u062C\u0648\u064A\u0641 \u0627\u0644\u0645\u062E\u0631\u0648\u0637\u064A)\u060C \u0648\u0627\u0644\u0645\u062D\u0648\u0631\u064A \u0644\u0623\u0631\u0628\u0639 \u0646\u0642\u0637 \u0627\u0644\u062A\u0644\u0627\u0645\u0633 (\u062C\u062F\u0648\u0644 9) \u0648\u0627\u0644\u062A\u0644\u0627\u0645\u0633 \u0627\u0644\u0632\u0627\u0648\u064A \u0627\u0644\u0645\u0632\u062F\u0648\u062C (\u062C\u062F\u0648\u0644 8). \u0627\u0644\u0642\u064A\u0645 \u0644\u0631\u0648\u0644\u0645\u0627\u0646 \u063A\u064A\u0631 \u0645\u0631\u0643\u0651\u0628." })
       ] }) : /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(import_jsx_runtime27.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(GearView, {}),
