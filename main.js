@@ -13418,14 +13418,14 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
           fig('قبل التجميع', range(before)), fig('بعد التجميع (تقديري)', after ? range(after) : 'غير محسوب')) : null,
         before ? h('p', { className: 'bl-note bl-clear-scope' }, 'درجة الخلوص: ', h('bdi', { dir: 'ltr' }, className),
           className === 'CN' ? h(import_react30.Fragment, null, ' · لو الدرجة مختلفة اكتبها مع الرقم (زي ', h('bdi', { dir: 'ltr' }, '6206 C3'), ').') : null) : null,
-        alert ? h('p', { className: 'bl-fit-warning' }, alert) : null));
+        alert ? h('p', { className: 'bl-fit-warning' }, alert) : null),
+      h(Jo, { children: 'خلوص التجميع تقديري: تفاوت تجويف البلي وقطره الخارجي من ISO 492 (الفئة العادية)، ونقص الخلوص = ٠٫٨ × شد العمود + ٠٫٧ × شد البيت، لعمود مصمت وبيت من الصلب ومن غير فرق حرارة.' }));
   }
 
   function TolView() {
     return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(import_jsx_runtime27.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(TolLookup, {}),
-      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(MountClear, {}),
-      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Jo, { children: "جداول التفاوتات من ISO 286-2 (الانحرافات الحدية للخروم والأعمدة) مع درجات IT من ISO 286-1. الشد والخلوص على طريقة SKF: نقص الخلوص = ٠٫٨ × شد العمود + ٠٫٧ × شد البيت. تفاوت تجويف البلي وقطره الخارجي من ISO 492 (الفئة العادية). حساب الخلوص تقديري لعمود مصمت وبيت من الصلب، من غير فرق حرارة." })
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Jo, { children: "جداول التفاوتات من ISO 286-2 (الانحرافات الحدية للخروم والأعمدة) مع درجات IT من ISO 286-1. كل خانة بتتحسب لوحدها: الحد الأعلى والحد الأدنى للمقاس." })
     ] });
   }
   /* ===== end added ===== */
@@ -13667,14 +13667,14 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
     }
     if (tab === "home") {
       return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(cu, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Fo, { title: "\u0627\u0644\u0631\u0648\u0644\u0645\u0627\u0646\u0627\u062A \u0648\u0627\u0644\u062A\u0631\u0648\u0633", fact: DATA.b.length + " \u0645\u0642\u0627\u0633 \xB7 \u062D\u0633\u0627\u0628 \u062A\u0631\u0648\u0633", intro: "\u0627\u062E\u062A\u0627\u0631 \u0627\u0644\u0642\u0633\u0645: \u0645\u0642\u0627\u0633\u0627\u062A \u0627\u0644\u0631\u0648\u0644\u0645\u0627\u0646 \u0648\u0627\u0644\u062E\u0644\u0648\u0635 \u0627\u0644\u062F\u0627\u062E\u0644\u064A\u060C \u0648\u0644\u0627 \u062D\u0633\u0627\u0628 \u0627\u0644\u062A\u0631\u0633 \u0648\u0627\u0644\u0628\u0627\u0643 \u0644\u0627\u0634." }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Fo, { title: "الأقسام", fact: DATA.b.length + " مقاس · ٤ أقسام", intro: "كل قسم لوحده: الرولمانات بالمقاسات والخلوص الداخلي وخلوص التجميع، التروس بالباك لاش، التفاوتات ISO 286، ومثلثات." }),
         /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(Vo, { label: "\u0627\u062E\u062A\u0627\u0631 \u0627\u0644\u0642\u0633\u0645", heading: true, children: [
           /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("button", { type: "button", className: "bl-choice", onClick: () => go2("bearing"), children: [
             /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "bl-choice-title", children: "\u0627\u0644\u0631\u0648\u0644\u0645\u0627\u0646\u0627\u062A" }),
             /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "bl-choice-sub", children: "Bearing lookup" }),
             /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("span", { className: "bl-choice-desc", children: [
               DATA.b.length,
-              " \u0645\u0642\u0627\u0633 \xB7 \u0628\u0627\u0644\u0631\u0642\u0645 \u0623\u0648 \u0628\u0627\u0644\u0645\u0642\u0627\u0633\u0627\u062A\u060C \u0648\u0627\u0644\u062E\u0644\u0648\u0635 \u0627\u0644\u062F\u0627\u062E\u0644\u064A \u0628\u0627\u0644\u0644\u0627\u062D\u0642\u0627\u062A \u0632\u064A C3 \u0648 K"
+              " مقاس · بالرقم أو بالمقاسات، والخلوص الداخلي باللواحق زي C3 و K، وخلوص التجميع قبل الشحط وبعده"
             ] })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("button", { type: "button", className: "bl-choice", onClick: () => go2("gear"), children: [
@@ -13683,9 +13683,9 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
             /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "bl-choice-desc", children: "\u0623\u0642\u0637\u0627\u0631 \u0627\u0644\u062A\u0631\u0633 \u0648\u0627\u0644\u0628\u0627\u0643 \u0644\u0627\u0634 \u0645\u0646 \u0627\u0644\u0645\u0648\u062F\u064A\u0648\u0644 \u0648\u0639\u062F\u062F \u0627\u0644\u0623\u0633\u0646\u0627\u0646" })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("button", { type: "button", className: "bl-choice", onClick: () => go2("tol"), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "bl-choice-title", children: "\u0627\u0644\u062a\u0641\u0627\u0648\u062a\u0627\u062a \u0648\u0627\u0644\u062e\u0644\u0648\u0635" }),
-            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "bl-choice-sub", children: "ISO 286 limits & mounted clearance" }),
-            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "bl-choice-desc", children: "\u062d\u062f\u0648\u062f \u0627\u0644\u062a\u0641\u0627\u0648\u062a \u0644\u0623\u064a \u0642\u0637\u0631 \u0648\u0631\u0645\u0632 (H7 / k6)\u060c \u0648\u0627\u0644\u062e\u0644\u0648\u0635 \u0642\u0628\u0644 \u0627\u0644\u0634\u062d\u0637 \u0648\u0628\u0639\u062f\u0647." })
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "bl-choice-title", children: "التفاوتات" }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "bl-choice-sub", children: "ISO 286 limits" }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "bl-choice-desc", children: "حدود التفاوت لأي قطر ورمز (H7 / k6)." })
           ] }),
           (0, import_jsx_runtime27.jsxs)("button", { type: "button", className: "bl-choice", onClick: () => go2("tri"), children: [
             (0, import_jsx_runtime27.jsx)("span", { className: "bl-choice-title", children: "مثلثات" }),
@@ -13706,22 +13706,18 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
     if (tab === 'tol') {
       var h = import_react30.createElement;
       return h(cu, null,
-        h(Fo, { title: 'التفاوتات والخلوص', fact: 'ISO 286', intro: 'حدود مقاس العمود والفتحة، وخلوص الرولمان قبل الشحط وبعده.' }),
+        h(Fo, { title: 'التفاوتات', fact: 'ISO 286', intro: 'حدود مقاس العمود والفتحة من ISO 286.' }),
         h('div', { className: 'bl-topbar' }, h('button', { type: 'button', className: 'bl-back', onClick: () => go2('home') }, '→ رجوع للقائمة')),
         h(TolView));
     }
     return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(cu, { children: [
-      tab === "bearing" ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Fo, { title: "\u0627\u0644\u0631\u0648\u0644\u0645\u0627\u0646\u0627\u062A", fact: DATA.b.length + " \u0645\u0642\u0627\u0633", intro: "\u0627\u0643\u062A\u0628 \u0631\u0642\u0645 \u0627\u0644\u0631\u0648\u0644\u0645\u0627\u0646 \u0643\u0627\u0645\u0644 \u0628\u0627\u0644\u0644\u0627\u062D\u0642\u0627\u062A\u060C \u0623\u0648 \u0627\u062F\u062E\u0644 \u0627\u0644\u0645\u0642\u0627\u0633\u0627\u062A \u0648\u0627\u062E\u062A\u0627\u0631 \u0627\u0644\u0646\u0648\u0639\u060C \u062A\u0637\u0644\u0639 \u0644\u0643 \u0627\u0644\u0623\u0631\u0642\u0627\u0645 \u0648\u0627\u0644\u0645\u0642\u0627\u0633\u0627\u062A \u0648\u0627\u0644\u062E\u0644\u0648\u0635 \u0627\u0644\u062F\u0627\u062E\u0644\u064A." }) : /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Fo, { title: "\u0627\u0644\u062A\u0631\u0648\u0633", fact: "\u0645\u0648\u062F\u064A\u0648\u0644 \u0648\u0639\u062F\u062F \u0633\u0646\u0627\u0646", intro: "\u0627\u0643\u062A\u0628 \u0627\u0644\u0645\u0648\u062F\u064A\u0648\u0644 \u0648\u0639\u062F\u062F \u0627\u0644\u0623\u0633\u0646\u0627\u0646 \u062A\u0637\u0644\u0639 \u0644\u0643 \u0623\u0642\u0637\u0627\u0631 \u0627\u0644\u062A\u0631\u0633 \u0648\u0627\u0644\u0628\u0627\u0643 \u0644\u0627\u0634 \u0627\u0644\u0645\u0633\u0645\u0648\u062D." }),
+      tab === "bearing" ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Fo, { title: "الرولمانات", fact: DATA.b.length + " مقاس", intro: "اكتب رقم الرولمان كامل باللواحق، أو ادخل المقاسات واختار النوع، تطلع لك الأرقام والمقاسات والخلوص الداخلي. ولو عايز خلوص التجميع قبل الشحط وبعده، اختار «خلوص الشحط»." }) : /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Fo, { title: "التروس", fact: "موديول وعدد سنان", intro: "اكتب الموديول وعدد الأسنان تطلع لك أقطار الترس والباك لاش المسموح." }),
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "bl-topbar", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", className: "bl-back", onClick: () => go2("home"), children: "\u2192 \u0631\u062C\u0648\u0639 \u0644\u0644\u0642\u0627\u0626\u0645\u0629" }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "bl-tabs", role: "tablist", "aria-label": "\u0627\u0644\u0642\u0633\u0645", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", role: "tab", "aria-selected": tab === "bearing", className: "bl-tab" + (tab === "bearing" ? " bl-tab-on" : ""), onClick: () => go2("bearing"), children: "\u0627\u0644\u0631\u0648\u0644\u0645\u0627\u0646\u0627\u062A" }),
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", role: "tab", "aria-selected": tab === "gear", className: "bl-tab" + (tab === "gear" ? " bl-tab-on" : ""), onClick: () => go2("gear"), children: "\u0627\u0644\u062A\u0631\u0648\u0633" })
-      ] }),
       tab === "bearing" ? /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(import_jsx_runtime27.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "bl-tabs", role: "tablist", "aria-label": "\u0637\u0631\u064A\u0642\u0629 \u0627\u0644\u0628\u062D\u062B", children: [
           /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", role: "tab", "aria-selected": mode === "num", className: "bl-tab" + (mode === "num" ? " bl-tab-on" : ""), onClick: () => setMode("num"), children: "\u0628\u0627\u0644\u0631\u0642\u0645" }),
           /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", role: "tab", "aria-selected": mode === "dim", className: "bl-tab" + (mode === "dim" ? " bl-tab-on" : ""), onClick: () => setMode("dim"), children: "\u0628\u0627\u0644\u0645\u0642\u0627\u0633\u0627\u062A" }),
-          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", role: "tab", "aria-selected": mode === "tol", className: "bl-tab" + (mode === "tol" ? " bl-tab-on" : ""), onClick: () => setMode("tol"), children: "\u0627\u0644\u062a\u0641\u0627\u0648\u062a\u0627\u062a" })
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", role: "tab", "aria-selected": mode === "clr", className: "bl-tab" + (mode === "clr" ? " bl-tab-on" : ""), onClick: () => setMode("clr"), children: "خلوص الشحط" })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { style: { display: mode === "dim" ? void 0 : "none" }, children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Vo, { label: "\u0627\u0628\u062D\u062B \u0628\u0627\u0644\u0645\u0642\u0627\u0633\u0627\u062A", heading: true, children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(DimSearch, { onOpen: (code) => { setQuery(code); run(code); setMode("num"); } }) }) }),
         /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { style: { display: mode === "num" ? void 0 : "none" }, children: /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(Vo, { label: "\u0627\u0628\u062D\u062B", heading: true, children: [
@@ -13757,7 +13753,7 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
             run(x2);
           }, children: x2 }, x2)) })
         ] }) }),
-        mode === "num" ? body : mode === "tol" ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(TolView, {}) : null,
+        mode === "num" ? body : mode === "clr" ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(MountClear, {}) : null,
         /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Jo, { children: "\u0627\u0644\u0645\u0642\u0627\u0633\u0627\u062A \u0645\u0646 \u0643\u062A\u0627\u0644\u0648\u062C SKF Rolling Bearings (2021) \u0648 NSK E1102m (2013). \u062C\u062F\u0627\u0648\u0644 \u0627\u0644\u062E\u0644\u0648\u0635 \u0645\u0637\u0627\u0628\u0642\u0629 \u0644\u0640 ISO 5753-1: \u0627\u0644\u0642\u0637\u0631\u064A \u0644\u0644\u0643\u0631\u0648\u064A (SKF \u062C\u062F\u0648\u0644 2) \u0648\u0627\u0644\u0623\u0633\u0637\u0648\u0627\u0646\u064A (\u062C\u062F\u0648\u0644 3) \u0648\u0627\u0644\u0630\u0627\u062A\u064A \u0627\u0644\u0627\u062A\u0632\u0627\u0646 \u0627\u0644\u0643\u0631\u0648\u064A (\u062C\u062F\u0648\u0644 4 \u06485 \u0644\u0644\u062A\u062C\u0648\u064A\u0641 \u0627\u0644\u0645\u062E\u0631\u0648\u0637\u064A)\u060C \u0648\u0627\u0644\u0645\u062D\u0648\u0631\u064A \u0644\u0623\u0631\u0628\u0639 \u0646\u0642\u0637 \u0627\u0644\u062A\u0644\u0627\u0645\u0633 (\u062C\u062F\u0648\u0644 9) \u0648\u0627\u0644\u062A\u0644\u0627\u0645\u0633 \u0627\u0644\u0632\u0627\u0648\u064A \u0627\u0644\u0645\u0632\u062F\u0648\u062C (\u062C\u062F\u0648\u0644 8). \u0627\u0644\u0642\u064A\u0645 \u0644\u0631\u0648\u0644\u0645\u0627\u0646 \u063A\u064A\u0631 \u0645\u0631\u0643\u0651\u0628." })
       ] }) : /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(import_jsx_runtime27.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(GearView, {}),
