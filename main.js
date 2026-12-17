@@ -13430,6 +13430,122 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
   }
   /* ===== end added ===== */
 
+  /* Triangle sides and their opposite angles share an index: a/A, b/B, c/C. */
+  function solveTriangle(values) {
+    var side = values.slice(0, 3), angle = values.slice(3);
+    var ix = [0, 1, 2], si = ix.filter(i => side[i] !== null), ai = ix.filter(i => angle[i] !== null);
+    var toRad = Math.PI / 180, eps = 1e-10, fitEps = 1e-6;
+    var possibilities = [];
+    function fromSides(s) {
+      var m = Math.max(...s);
+      if (!Number.isFinite(m) || m <= 0 || s.some(x => !(x > 0))) return;
+      var scaled = s.map(x => x / m);
+      var [a, b, c] = scaled.slice().sort((x, y) => y - x);
+      if (!(c > a - b) || c < Number.EPSILON) return;
+      // Four times the area via the rearranged Heron formula, to limit cancellation.
+      var area4 = Math.sqrt((a + (b + c)) * (c - (a - b)) * (c + (a - b)) * (a + (b - c)));
+      var angles = ix.map(i => {
+        var x = scaled[i], y = scaled[(i + 1) % 3], z = scaled[(i + 2) % 3];
+        return Math.atan2(area4, y * y + z * z - x * x) / toRad;
+      });
+      possibilities.push(s.concat(angles));
+    }
+    function fromAngles(a, place) {
+      if (a.some(x => !Number.isFinite(x) || x <= eps || x >= 180 - eps)) return;
+      var sin = a.map(x => Math.sin(x * toRad));
+      var s = sin.map(v => side[place] * (v / sin[place]));
+      possibilities.push(s.concat(a));
+    }
+    if (si.length + ai.length < 3) return { state: 'few', solutions: [] };
+    if (!si.length) return { state: Math.abs(angle.reduce((x, y) => x + y, 0) - 180) <= eps ? 'scale' : 'none', solutions: [] };
+    if (si.length === 3) {
+      fromSides(side);
+    } else if (ai.length >= 2) {
+      var a2 = [null, null, null];
+      ai.slice(0, 2).forEach(i => { a2[i] = angle[i]; });
+      a2[ix.find(i => a2[i] === null)] = 180 - angle[ai[0]] - angle[ai[1]];
+      fromAngles(a2, si[0]);
+    } else if (si.length === 2 && ai.length === 1) {
+      var p = ai[0];
+      if (side[p] === null) {
+        var m = Math.max(side[si[0]], side[si[1]]);
+        var x = side[si[0]] / m, y = side[si[1]] / m;
+        var s2 = side.slice();
+        s2[p] = m * Math.hypot(x - y, 2 * Math.sqrt(x * y) * Math.sin(angle[p] * toRad / 2));
+        fromSides(s2);
+      } else {
+        var q = si.find(i => i !== p), r = ix.find(i => i !== p && i !== q);
+        var f = Math.sin(angle[p] * toRad) * (side[q] / side[p]);
+        if (Number.isFinite(f) && f <= 1 + 4 * Number.EPSILON) {
+          var primary = Math.asin(1 - f <= 4 * Number.EPSILON ? 1 : f) / toRad;
+          var test = Math.abs(primary - 90) <= eps ? [90] : [primary, 180 - primary];
+          test.forEach(second => {
+            var a3 = [];
+            a3[p] = angle[p]; a3[q] = second; a3[r] = 180 - a3[p] - a3[q];
+            fromAngles(a3, p);
+          });
+        }
+      }
+    }
+    var solutions = possibilities.filter(row => row.every((n, i) => Number.isFinite(n) && n > 0 &&
+      (i < 3 || (n > eps && n < 180 - eps)) && (values[i] === null || Math.abs(n - values[i]) <=
+        (i < 3 ? fitEps * Math.max(Math.abs(n), Math.abs(values[i])) : 0.0001))));
+    return { state: solutions.length ? 'solved' : 'none', solutions: solutions };
+  }
+
+  function TriangleView() {
+    var h = import_react30.createElement;
+    var [v, setV] = import_react30.useState(['', '', '', '', '', '']);
+    var [attempted, setAttempted] = import_react30.useState(false);
+    var letters = ['a', 'b', 'c', 'A', 'B', 'C'];
+    var vals = v.map(text => {
+      var s = localDigits(text.trim()).replace(/[٫,]/g, '.');
+      if (!s) return null;
+      return /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(s) ? Number(s) : NaN;
+    });
+    var invalid = vals.findIndex((x, i) => x !== null && (!Number.isFinite(x) || x <= 0 || (i >= 3 && x >= 180)));
+    var solved = invalid < 0 && attempted ? solveTriangle(vals) : null;
+    var message = invalid >= 0 && attempted ?
+      'راجع ' + letters[invalid] + ': ' + (invalid < 3 ? 'طول الضلع لازم يكون أكبر من صفر.' : 'الزاوية لازم تكون أكبر من 0 وأقل من 180 درجة.') :
+      solved && solved.state === 'few' ? 'ادخل ٣ قيم على الأقل، لازم منهم طول ضلع واحد على الأقل.' :
+      solved && solved.state === 'scale' ? 'الزوايا التلاتة بتحدد شكل المثلث بس. لازم تكتب طول ضلع عشان نعرف أطوال الباقي.' :
+      solved && solved.state === 'none' ? 'القيم دي مش بتكوّن مثلث. راجع الأطوال والزوايا اللي كتبتها.' : '';
+    var label = (x, y, val, side) => h('text', { x, y, textAnchor: 'middle', className: side ? 'bl-tri-side' : 'bl-tri-angle' }, val);
+    var diagram = h('figure', { className: 'bl-tri-figure' },
+      h('svg', { viewBox: '0 0 320 184', role: 'img', 'aria-label': 'مثلث توضيحي. الضلع a قدام الزاوية A، والضلع b قدام B، والضلع c قدام C.', dir: 'ltr' },
+        h('path', { d: 'M 144 34 L 275 141 L 44 141 Z', fill: '#eaf2fb', stroke: '#244660', strokeWidth: 3, strokeLinejoin: 'round' }),
+        h('path', { d: 'M 126 53 Q 144 70 164 51 M 244 141 Q 244 130 251 121 M 74 141 Q 74 130 63 121', fill: 'none', stroke: '#087568', strokeWidth: 2 }),
+        label(142, 25, 'A'), label(288, 149, 'B'), label(31, 149, 'C'),
+        label(158, 167, 'a', true), label(84, 85, 'b', true), label(221, 83, 'c', true)),
+      h('figcaption', null, 'كل ضلع قدّام الزاوية اللي بنفس الحرف. الرسم للتوضيح، مش على مقياس.'));
+    var fields = (heading, start) => h('fieldset', { className: 'bl-tri-fields' }, h('legend', null, heading),
+      h('div', { className: 'bl-tri-grid' }, letters.slice(start, start + 3).map((letter, j) => {
+        var i = start + j;
+        return h('label', { className: 'bl-field', key: letter },
+          h('span', { className: 'bl-tri-letter', dir: 'ltr' }, letter),
+          h('input', { type: 'text', inputMode: 'decimal', dir: 'ltr', className: 'bl-input', value: v[i],
+            'aria-label': (start ? 'الزاوية ' : 'الضلع ') + letter, 'aria-invalid': attempted && invalid === i ? true : undefined,
+            onChange: e => { var next = v.slice(); next[i] = e.target.value; setV(next); setAttempted(false); } }));
+      })));
+    var resultRows = solved && solved.solutions.length ? solved.solutions.map((r, rowIndex) =>
+      h('div', { className: 'bl-tri-solution', key: rowIndex },
+        h('h3', null, solved.solutions.length === 1 ? 'النتيجة' : 'الحل ' + (rowIndex + 1)),
+        h('dl', { className: 'bl-tri-results' }, letters.map((letter, i) =>
+          h('div', { key: letter, 'data-derived': vals[i] === null ? 'true' : undefined },
+            h('dt', { dir: 'ltr' }, letter), h('dd', { dir: 'ltr' }, String(Number(r[i].toPrecision(8))) + (i >= 3 ? '°' : ''))))))) : [];
+    return h(Vo, { label: 'احسب باقي المثلث', heading: true },
+      diagram,
+      h('p', { className: 'bl-note' }, 'اكتب ٣ قيم على الأقل، منها طول ضلع واحد على الأقل. سيب الخانات اللي مش عارفها فاضية.'),
+      h('form', { noValidate: true, onSubmit: e => { e.preventDefault(); setAttempted(true); } },
+        fields('الأضلاع · بنفس الوحدة', 0), fields('الزوايا · بالدرجات', 3),
+        h('div', { className: 'bl-tri-actions' },
+          h('button', { className: 'bl-btn', type: 'submit' }, 'احسب'),
+          h('button', { className: 'bl-back', type: 'button', onClick: () => { setV(['', '', '', '', '', '']); setAttempted(false); } }, 'امسح القيم'))),
+      h('div', { 'aria-live': 'polite' }, message ? h('p', { className: 'bl-fit-warning' }, message) : null,
+        resultRows.length > 1 ? h('p', { className: 'bl-fit-warning' }, 'فيه حلّين بالقيم دي. اكتب قياس إضافي لو عايز تحدد أنهي مثلث.') : null,
+        ...resultRows));
+  }
+
   var INITIAL = (() => {
     try {
       const s = new URLSearchParams(window.location.search).get("q");
@@ -13452,7 +13568,7 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
       const onPop = () => {
         const state = window.history.state;
         const section = state && state.section;
-        setTab(section === "bearing" || section === "gear" || section === "tol" ? section : "home");
+        setTab(section === "bearing" || section === "gear" || section === "tol" || section === "tri" ? section : "home");
       };
       window.addEventListener("popstate", onPop);
       return () => window.removeEventListener("popstate", onPop);
@@ -13570,10 +13686,22 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
             /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "bl-choice-title", children: "\u0627\u0644\u062a\u0641\u0627\u0648\u062a\u0627\u062a \u0648\u0627\u0644\u062e\u0644\u0648\u0635" }),
             /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "bl-choice-sub", children: "ISO 286 limits & mounted clearance" }),
             /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "bl-choice-desc", children: "\u062d\u062f\u0648\u062f \u0627\u0644\u062a\u0641\u0627\u0648\u062a \u0644\u0623\u064a \u0642\u0637\u0631 \u0648\u0631\u0645\u0632 (H7 / k6)\u060c \u0648\u0627\u0644\u062e\u0644\u0648\u0635 \u0642\u0628\u0644 \u0627\u0644\u0634\u062d\u0637 \u0648\u0628\u0639\u062f\u0647." })
+          ] }),
+          (0, import_jsx_runtime27.jsxs)("button", { type: "button", className: "bl-choice", onClick: () => go2("tri"), children: [
+            (0, import_jsx_runtime27.jsx)("span", { className: "bl-choice-title", children: "مثلثات" }),
+            (0, import_jsx_runtime27.jsx)("span", { className: "bl-choice-sub", children: "Triangle solver" }),
+            (0, import_jsx_runtime27.jsx)("span", { className: "bl-choice-desc", children: "ادخل الأطوال والزوايا اللي عندك عشان تحسب الباقي." })
           ] })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Jo, { children: "\u0627\u0644\u0645\u0642\u0627\u0633\u0627\u062A \u0645\u0646 \u0643\u062A\u0627\u0644\u0648\u062C SKF Rolling Bearings (2021) \u0648 NSK E1102m (2013). \u062D\u0633\u0627\u0628 \u0627\u0644\u062A\u0631\u0648\u0633 \u0644\u0644\u062A\u0631\u0633 \u0627\u0644\u0623\u0633\u0637\u0648\u0627\u0646\u064A \u0627\u0644\u0642\u064A\u0627\u0633\u064A \u0628\u0632\u0627\u0648\u064A\u0629 \u0636\u063A\u0637 20\xB0\u060C \u0648\u0627\u0644\u0628\u0627\u0643 \u0644\u0627\u0634 \u0645\u0646 DIN 3967." })
       ] });
+    }
+    if (tab === 'tri') {
+      var th = import_react30.createElement;
+      return th(cu, null,
+        th(Fo, { title: 'مثلثات', intro: 'حساب أطوال الأضلاع والزوايا بالدرجات.' }),
+        th('div', { className: 'bl-topbar' }, th('button', { type: 'button', className: 'bl-back', onClick: () => go2('home') }, '→ رجوع للقائمة')),
+        th(TriangleView));
     }
     if (tab === 'tol') {
       var h = import_react30.createElement;

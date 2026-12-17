@@ -5320,3 +5320,21 @@ select.bl-input { padding: 10px; height: auto; }
 .bl-clear-figure strong { display: block; font-size: clamp(14px, 4.45vw, 21px); font-variant-numeric: tabular-nums; }
 .bl-clear-scope { margin-top: 6px; }
 .bl-clear-figure strong bdi { font-family: system-ui, sans-serif; letter-spacing: normal; }
+.bl-tri-figure { margin: 0; padding: 0 9px 9px; border: 1px solid #cadbe4; border-radius: 14px; background: #f8fbfd; color: #152e40; }
+.bl-tri-figure svg { display: block; width: min(100%, 430px); height: auto; margin: auto; font: 700 18px system-ui, sans-serif; }
+.bl-tri-side { fill: #244660; font-style: italic; }
+.bl-tri-angle { fill: #076c61; }
+.bl-tri-figure figcaption { text-align: center; font-size: 12px; color: #486273; }
+.bl-tri-fields { border: 0; padding: 0; margin: 13px 0 8px; min-inline-size: 0; }
+.bl-tri-fields legend { font-weight: 650; font-size: 14px; }
+.bl-tri-grid, .bl-tri-results { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; direction: ltr; }
+.bl-tri-grid .bl-tri-letter { text-align: center; font: 650 16px system-ui, sans-serif; }
+.bl-tri-grid .bl-input { text-align: center; padding-inline: 5px; }
+.bl-tri-actions { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+.bl-tri-solution { padding: 10px; margin-top: 12px; border: 1px solid #cedfe6; border-radius: 12px; }
+.bl-tri-solution h3 { font-size: 15px; font-weight: 700; margin: 0 0 7px; }
+.bl-tri-results { margin: 0; }
+.bl-tri-results > div { padding: 5px 2px; background: #eff3f7; color: #214153; border-radius: 7px; text-align: center; }
+.bl-tri-results > div[data-derived] { background: #e1f3ed; color: #11594c; }
+.bl-tri-results dt { font: 600 12px system-ui, sans-serif; }
+.bl-tri-results dd { margin: 0; font: 650 clamp(11px, 3.6vw, 17px) system-ui, sans-serif; overflow-wrap: anywhere; }
