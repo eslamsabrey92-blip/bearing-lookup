@@ -13142,359 +13142,136 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
       out
     );
   }
-  /* ===== added: 3D bearing drawing + ISO 286 tolerances + mounted clearance ===== */
-  var B3D = (function () {
-    var n3d = 0;
-    var SCALE = 1;
-
-    function f(n) { return Math.round(n * 100) / 100; }
-    function num(v) {
-      if (v === null || v === undefined || !isFinite(v)) return "—";
-      return String(Math.round(v * 1000) / 1000);
-    }
-
-    function proj(kz, dx, dy) {
-      return {
-        kz: kz, dx: dx, dy: dy,
-        p: function (x, z, a) { a = a || 0; return [x + a * dx, -z * kz + a * dy]; },
-        /* outer surface of a cylinder of radius R between two depths, true tangent silhouette */
-        band: function (R, a0, a1) {
-          var kz2 = this.kz, dx2 = this.dx, dy2 = this.dy;
-          var u = (a1 - a0) * dx2 / R, v = (a1 - a0) * dy2 / (R * kz2);
-          var tc = Math.atan2(v, u);
-          var t1 = tc + Math.PI / 2, t2 = tc - Math.PI / 2;
-          function pt(t, a) { return [R * Math.cos(t) + a * dx2, -R * kz2 * Math.sin(t) + a * dy2]; }
-          var out = [], i, n = 40, t;
-          for (i = 0; i <= n; i++) { t = t1 + (t2 - t1 + Math.PI * 2) * (i / n); out.push(pt(t, a0)); }
-          for (i = 0; i <= n; i++) { t = t2 + (t1 - t2 + Math.PI * 2) * (i / n); out.push(pt(t, a1)); }
-          return "M " + out.map(function (q) { return f(q[0]) + " " + f(q[1]); }).join(" L ") + " Z";
-        },
-        /* annulus sector, for cut-away views */
-        seg: function (Ro, Ri, a, t0, t1) {
-          var kz2 = this.kz, dx2 = this.dx, dy2 = this.dy, pts = [], i, n = 30, t;
-          for (i = 0; i <= n; i++) { t = t0 + (t1 - t0) * i / n; pts.push([Ro * Math.cos(t) + a * dx2, -Ro * kz2 * Math.sin(t) + a * dy2]); }
-          for (i = 0; i <= n; i++) { t = t1 - (t1 - t0) * i / n; pts.push([Ri * Math.cos(t) + a * dx2, -Ri * kz2 * Math.sin(t) + a * dy2]); }
-          return "M " + pts.map(function (q) { return f(q[0]) + " " + f(q[1]); }).join(" L ") + " Z";
-        },
-        ring: function (Ro, Ri, a) {
-          a = a || 0;
-          var cx = a * dx, cy = a * dy, kz2 = this.kz;
-          function ell(r) {
-            return "M " + f(cx - r) + " " + f(cy) +
-              " A " + f(r) + " " + f(r * kz2) + " 0 0 1 " + f(cx + r) + " " + f(cy) +
-              " A " + f(r) + " " + f(r * kz2) + " 0 0 1 " + f(cx - r) + " " + f(cy) + " Z";
-          }
-          return ell(Ro) + " " + ell(Ri);
-        }
-      };
-    }
-    function quad(pts) {
-      return "M " + pts.map(function (p) { return f(p[0]) + " " + f(p[1]); }).join(" L ") + " Z";
-    }
-
-    /* ---- per-type proportions ---------------------------------------------- */
-    function shape(type, d, D, B) {
-      var S = (D - d) / 2;
-      var s = { kind: "ball", thrust: false };
-      if (type === "TH" || type === "ST") {
-        s.thrust = true;
-        s.wall = B * 0.24;
-        s.ew = S * 0.66;
-        s.kind = type === "ST" ? "barrelR" : "ball";
-        s.count = Math.max(6, Math.min(24, Math.round((Math.PI * (D + d) / 2) / (s.ew * 1.6))));
-        return s;
-      }
-      if (type === "C" || type === "CD" || type === "NA" || type === "S") {
-        s.kind = type === "NA" ? "needle" : (type === "S" ? "barrel" : "roller");
-        s.ew = type === "NA" ? S * 0.30 : S * 0.44;
-        s.wall = (S - s.ew) / 2;
-        s.len = type === "NA" ? B * 0.80 : B * 0.62;
-        s.count = Math.max(7, Math.min(30, Math.round((Math.PI * (D + d) / 2) / (s.ew * 1.45))));
-        return s;
-      }
-      if (type === "T") {
-        s.kind = "taper";
-        s.ew = S * 0.50;
-        s.wall = (S - s.ew) / 2;
-        s.len = B * 0.76;
-        s.count = Math.max(7, Math.min(26, Math.round((Math.PI * (D + d) / 2) / (s.ew * 1.55))));
-        return s;
-      }
-      s.ew = S * 0.58;
-      s.wall = (S - s.ew) / 2;
-      s.count = Math.max(6, Math.min(24, Math.round((Math.PI * (D + d) / 2) / (s.ew * 1.55))));
-      return s;
-    }
-
-    /* ---- one rolling element at angle th ----------------------------------- */
-    function element(s, th, Rp, pr, aMid, id) {
-      var cx = Rp * Math.cos(th), cz = Rp * Math.sin(th);
-      var pc = pr.p(cx, cz, aMid);
-      var rr = s.ew / 2;
-      if (s.kind === "ball") {
-        return { tag: "circle", attrs: { cx: f(pc[0]), cy: f(pc[1]), r: f(rr), fill: "url(#" + id + "ball)" } };
-      }
-      var px = Math.cos(th), pz = -Math.sin(th) * pr.kz;
-      var pl = Math.sqrt(px * px + pz * pz) || 1;
-      px /= pl; pz /= pl;
-      if (s.kind === "barrelR") {
-        /* thrust roller: long axis radial */
-        var axr = [px * rr, pz * rr], rw = s.ew * 0.34;
-        var c = pc;
-        var q = [
-          [c[0] + axr[0] + px * 0, c[1] + axr[1]],
-          [c[0] + axr[0], c[1] + axr[1]],
-          [c[0] - axr[0], c[1] - axr[1]],
-          [c[0] - axr[0], c[1] - axr[1]]
-        ];
-        var b0 = [c[0] + px * rr, c[1] + pz * rr], b1 = [c[0] - px * rr, c[1] - pz * rr];
-        var w = [pr.dx, pr.dy];
-        var wl = Math.sqrt(w[0] * w[0] + w[1] * w[1]) || 1;
-        var wx = w[0] / wl * rw, wy = w[1] / wl * rw;
-        q = [
-          [b0[0] - wx, b0[1] - wy], [b0[0] + wx, b0[1] + wy],
-          [b1[0] + wx, b1[1] + wy], [b1[0] - wx, b1[1] - wy]
-        ];
-        return { tag: "path", attrs: { d: quad(q), fill: "url(#" + id + "roll)", stroke: "#64748b", strokeWidth: f(0.25 * SCALE) } };
-      }
-      var ax = [s.len / 2 * pr.dx, s.len / 2 * pr.dy];
-      if (s.kind === "taper") {
-        var tilt = s.ew * 0.15;
-        var c0 = pr.p(cx - tilt * Math.cos(th), cz - tilt * Math.sin(th), aMid);
-        var c1 = pr.p(cx + tilt * Math.cos(th), cz + tilt * Math.sin(th), aMid);
-        var r0 = rr * 0.70, r1 = rr * 1.30;
-        var pts = [
-          [c0[0] + ax[0] - px * r0, c0[1] + ax[1] - pz * r0],
-          [c1[0] + ax[0] + px * r1, c1[1] + ax[1] + pz * r1],
-          [c1[0] - ax[0] + px * r1, c1[1] - ax[1] + pz * r1],
-          [c0[0] - ax[0] - px * r0, c0[1] - ax[1] - pz * r0]
-        ];
-        return { tag: "path", attrs: { d: quad(pts), fill: "url(#" + id + "roll)", stroke: "#64748b", strokeWidth: f(0.25 * SCALE) } };
-      }
-      if (s.kind === "barrel") {
-        var q2 = [
-          [pc[0] + ax[0] - px * rr * 0.84, pc[1] + ax[1] - pz * rr * 0.84],
-          [pc[0] + ax[0] + px * rr * 0.84, pc[1] + ax[1] + pz * rr * 0.84],
-          [pc[0] - ax[0] + px * rr * 0.84, pc[1] - ax[1] + pz * rr * 0.84],
-          [pc[0] - ax[0] - px * rr * 0.84, pc[1] - ax[1] - pz * rr * 0.84]
-        ];
-        var m1 = [pc[0] + ax[0] * 0.45 + px * rr, pc[1] + ax[1] * 0.45 + pz * rr];
-        var m2 = [pc[0] + ax[0] * 0.45 - px * rr, pc[1] + ax[1] * 0.45 - pz * rr];
-        var m3 = [pc[0] - ax[0] * 0.45 - px * rr, pc[1] - ax[1] * 0.45 - pz * rr];
-        var m4 = [pc[0] - ax[0] * 0.45 + px * rr, pc[1] - ax[1] * 0.45 + pz * rr];
-        var dd = "M " + f(q2[0][0]) + " " + f(q2[0][1]) +
-          " Q " + f(m1[0]) + " " + f(m1[1]) + " " + f(q2[1][0]) + " " + f(q2[1][1]) +
-          " L " + f(m4[0]) + " " + f(m4[1]) +
-          " Q " + f(m2[0]) + " " + f(m2[1]) + " " + f(q2[2][0]) + " " + f(q2[2][1]) +
-          " Q " + f(m3[0]) + " " + f(m3[1]) + " " + f(q2[3][0]) + " " + f(q2[3][1]) + " Z";
-        return { tag: "path", attrs: { d: dd, fill: "url(#" + id + "roll)", stroke: "#64748b", strokeWidth: f(0.25 * SCALE) } };
-      }
-      var pts2 = [
-        [pc[0] + ax[0] - px * rr, pc[1] + ax[1] - pz * rr],
-        [pc[0] + ax[0] + px * rr, pc[1] + ax[1] + pz * rr],
-        [pc[0] - ax[0] + px * rr, pc[1] - ax[1] + pz * rr],
-        [pc[0] - ax[0] - px * rr, pc[1] - ax[1] - pz * rr]
+  /* Schematic axial section. Catalog dimensions are exact labels; internal forms aren't to scale. */
+  function BearingSection({ type, d, D, B, prefix, taper }) {
+    var h = import_react30.createElement;
+    var id = import_react30.useId();
+    if (![d, D, B].every(Number.isFinite) || d <= 0 || D <= d || B <= 0) return null;
+    var axis = 119, R = 66;
+    var bore = R * Math.max(0.30, Math.min(0.62, d / D));
+    var thrust = type === 'TH' || type === 'ST';
+    var roller = /^(C|CD|NA|S|T|ST)$/.test(type);
+    var double = /^(CD|S|AA|B)$/.test(type);
+    var radial = R - bore;
+    var w = Math.max(120, Math.min(176, 90 + 230 * B / D));
+    var x0 = (360 - w) / 2, x1 = x0 + w;
+    var cold = '#284a62', hot = '#076c61';
+    var dimL = thrust ? 322 : 38, dimR = thrust ? 38 : 322;
+    var symbol = thrust ? 'H' : type === 'T' ? 'T' : 'B';
+    var element = ({ C: 'رولر أسطواني', CD: 'رولر أسطواني', S: 'رولر كروي', ST: 'رولر كروي', T: 'رولر مخروطي', NA: 'رولر إبرة' })[type] || 'كورة';
+    var ringLabels = thrust ? ['وردة العمود / وردة البيت'] : ['الحلقة الخارجية / الداخلية'];
+    var hat = 'url(#' + id + 'hatch)';
+    var ring = { fill: hat, stroke: cold, strokeWidth: 1.4, strokeLinejoin: 'round' };
+    var rolling = { fill: '#52c8ad', stroke: hot, strokeWidth: 1.6, strokeLinejoin: 'round' };
+    var line = (x1, y1, x2, y2, attrs) => h('line', { x1, y1, x2, y2, ...attrs });
+    var path = (d, attrs) => h('path', { d, ...attrs });
+    var rect = (x, y, width, height, attrs) => h('rect', { x, y, width, height, ...attrs });
+    var label = (x, y, text, angle) => h('text', {
+      x, y, transform: angle ? 'rotate(' + angle + ' ' + x + ' ' + y + ')' : undefined,
+      textAnchor: 'middle', dominantBaseline: 'central', fill: '#152e40', fontSize: 16,
+      fontWeight: 700, fontFamily: 'system-ui, sans-serif', direction: 'ltr'
+    }, text);
+    var radTop = axis - R, inTop = axis - bore, mid = (radTop + inTop) / 2;
+    var leftBound = x0, rightBound = x1;
+    var boreShift = taper ? Math.min(4, radial * 0.13) : 0;
+    var upper;
+    if (thrust) {
+      var cx = (x0 + x1) / 2;
+      var rad = Math.min(radial * 0.40, w * 0.17);
+      var reach = type === 'ST' ? rad * 1.2 : rad;
+      var raceL = cx - reach + 2, raceR = cx + reach - 2;
+      upper = [
+        path(`M ${x0} ${radTop + 5} H ${raceL} V ${mid - rad * 0.67} Q ${raceL - 8} ${mid} ${raceL} ${mid + rad * 0.67} V ${inTop} H ${x0} Z`, ring),
+        path(`M ${x1} ${radTop} H ${raceR} V ${mid - rad * 0.67} Q ${raceR + 8} ${mid} ${raceR} ${mid + rad * 0.67} V ${inTop - 5} H ${x1} Z`, ring),
+        type === 'ST' ? h('ellipse', { cx, cy: mid, rx: reach, ry: rad * 0.64, transform: `rotate(-34 ${cx} ${mid})`, ...rolling }) : h('circle', { cx, cy: mid, r: rad, ...rolling })
       ];
-      return { tag: "path", attrs: { d: quad(pts2), fill: "url(#" + id + "roll)", stroke: "#64748b", strokeWidth: f(0.25 * SCALE) } };
-    }
-
-    /* ---- drawing ------------------------------------------------------------ */
-    function build(opt) {
-      var type = opt.type, d = opt.d, D = opt.D, B = opt.B;
-      if (!(D > 0) || !(B > 0)) return null;
-      if (!(d > 0)) d = D * 0.35;
-      if (d >= D) d = D * 0.6;
-      if (B > D) B = D * 0.6;
-
-      var s = shape(type, d, D, B);
-      var pr = s.thrust ? proj(0.60, 0.50, -0.52) : proj(0.45, 0.60, -0.36);
-      var id = "b3d" + (++n3d);
-      var Ro = D / 2, Ri = d / 2, Rp = (Ro + Ri) / 2;
-      var letter = s.thrust ? "H" : "B";
-      var kids = [];
-      var RoGap = Ro - s.wall, RiGap = Ri + s.wall;
-      var edge = "#5b6b7c";
-
-      var els = [];
-      var aMid = s.thrust ? B / 2 : 0;
-      for (var i = 0; i < s.count; i++) {
-        els.push(element(s, (i / s.count) * Math.PI * 2 + Math.PI / s.count, Rp, pr, aMid, id));
+    } else if (type === 'T') {
+      var a = x0 + w * 0.15, b = x1 - w * 0.15;
+      var u = radTop + radial * 0.20, v = radTop + radial * 0.43;
+      var m = radTop + radial * 0.76, n = radTop + radial * 0.67;
+      upper = [
+        path(`M ${x0 + w * 0.07} ${radTop} H ${x1 - w * 0.06} V ${v + 2} L ${x0 + w * 0.07} ${u - 3} Z`, ring),
+        path(`M ${x0} ${inTop} V ${m - 3} H ${a - 3} V ${m + 2} L ${b + 3} ${n + 2} V ${n - 3} H ${x1} V ${inTop} Z`, ring),
+        path(`M ${a} ${u} L ${b} ${v} L ${b} ${n} L ${a} ${m} Z`, rolling)
+      ];
+      leftBound = x0 + w * 0.07;
+    } else {
+      var centers = double ? [x0 + w * 0.30, x0 + w * 0.70] : [(x0 + x1) / 2];
+      var ballR = Math.min(radial * 0.37, w * (double ? 0.15 : 0.31));
+      var rw = w * (double ? 0.28 : 0.68);
+      var rh = radial * (type === 'NA' ? 0.35 : 0.58);
+      var outerEdge = mid - rh / 2, innerEdge = mid + rh / 2;
+      function race(outside) {
+        var edge = outside ? outerEdge : innerEdge;
+        var sense = outside ? -1 : 1;
+        var wall = outside ? radTop : inTop;
+        var wallR = outside ? radTop : inTop;
+        if (!outside) wall -= boreShift;
+        var innerFlanges = ({ NU: [false, false], NJ: [true, false], N: [true, true], NF: [true, true], NUP: [true, true] })[prefix];
+        var outerFlanges = ({ NU: [true, true], NJ: [true, true], N: [false, false], NF: [true, false], NUP: [true, true] })[prefix];
+        var ends = (outside ? outerFlanges : innerFlanges) || [true, true];
+        var floor = edge - sense * rh * 0.27;
+        var yLeft = edge, yRight = edge, detail = '';
+        if (!roller) {
+          var sweep = outside ? 1 : 0;
+          var arcRad = ballR + 1.3;
+          yLeft = mid + sense * arcRad * (type === 'A' || type === 'AA' ? 0.45 : 0.50);
+          yRight = yLeft;
+          var halfChord = arcRad * Math.sqrt(1 - ((yLeft - mid) / arcRad) ** 2);
+          detail = centers.map(c => `H ${c - halfChord} A ${arcRad} ${arcRad} 0 0 ${sweep} ${c + halfChord} ${yLeft}`).join(' ');
+        } else if (type === 'S') {
+          yLeft = edge - sense * rh * 0.12;
+          yRight = yLeft;
+          detail = centers.map(c => `H ${c - rw / 2} Q ${c} ${edge + sense * rh * 0.40} ${c + rw / 2} ${yLeft}`).join(' ');
+        } else {
+          yLeft = ends[0] ? floor : edge;
+          yRight = ends[1] ? floor : edge;
+          detail = `H ${x0 + w * 0.10} V ${edge} H ${x1 - w * 0.10} V ${yRight}`;
+          if (double) {
+            var c = (x0 + x1) / 2;
+            detail = `H ${x0 + w * 0.10} V ${edge} H ${c - w * 0.035} V ${floor} H ${c + w * 0.035} V ${edge} H ${x1 - w * 0.10} V ${yRight}`;
+          }
+        }
+        return path(`M ${x0} ${wall} V ${yLeft} ${detail} H ${x1} V ${wallR} Z`, ring);
       }
-
-      if (s.thrust) {
-        /* half section: the back half shows the washer from outside, the front half is cut away */
-        kids.push({ tag: "path", attrs: { d: pr.band(Ro, 0, s.wall), fill: "url(#" + id + "steel)" } });
-        kids.push({ tag: "path", attrs: { d: pr.ring(Ro, Ri, s.wall), fill: "url(#" + id + "faceLow)", fillRule: "evenodd", stroke: edge, strokeWidth: f(0.36 * SCALE) } });
-        kids.push({ tag: "path", attrs: { d: pr.ring(RoGap + 0.6, RiGap - 0.6, aMid), fill: "url(#" + id + "pocket)", fillRule: "evenodd" } });
-        kids.push({ tag: "g", attrs: { clipPath: "url(#" + id + "gap)" }, children: els });
-        kids.push({ tag: "g", attrs: { clipPath: "url(#" + id + "half)" }, children: [
-          { tag: "path", attrs: { d: pr.band(Ro, B - s.wall, B), fill: "url(#" + id + "steel)" } },
-          { tag: "path", attrs: { d: pr.band(Ri, B - s.wall, B), fill: "url(#" + id + "boreWall)" } },
-          { tag: "path", attrs: { d: pr.ring(Ro, Ri, B), fill: "url(#" + id + "face)", fillRule: "evenodd", stroke: edge, strokeWidth: f(0.36 * SCALE) } }
-        ] });
-        [0, Math.PI].forEach(function (t) {
-          var co = [Ro * Math.cos(t), Ro * Math.sin(t)], ci = [Ri * Math.cos(t), Ri * Math.sin(t)];
-          var a1 = pr.p(co[0], co[1], B), b1 = pr.p(ci[0], ci[1], B);
-          var a2 = pr.p(co[0], co[1], B - s.wall), b2 = pr.p(ci[0], ci[1], B - s.wall);
-          kids.push({ tag: "path", attrs: { d: quad([a1, b1, b2, a2]), fill: "url(#" + id + "cut)", stroke: edge, strokeWidth: f(0.36 * SCALE) } });
-        });
-      } else {
-        kids.push({ tag: "path", attrs: { d: pr.band(Ro, 0, B), fill: "url(#" + id + "steel)" } });
-        kids.push({ tag: "path", attrs: { d: pr.ring(RoGap, RiGap, 0), fill: "url(#" + id + "pocket)", fillRule: "evenodd" } });
-        kids.push({ tag: "g", attrs: { clipPath: "url(#" + id + "gap)" }, children: els });
-        kids.push({ tag: "path", attrs: { d: pr.ring(Ro, RoGap, 0), fill: "url(#" + id + "face)", fillRule: "evenodd", stroke: edge, strokeWidth: f(0.36 * SCALE) } });
-        kids.push({ tag: "path", attrs: { d: pr.band(RiGap, 0, B), fill: "url(#" + id + "inner)" } });
-        kids.push({ tag: "path", attrs: { d: pr.ring(RiGap, Ri, 0), fill: "url(#" + id + "face)", fillRule: "evenodd", stroke: edge, strokeWidth: f(0.36 * SCALE) } });
-        kids.push({ tag: "ellipse", attrs: { cx: f(B * pr.dx), cy: f(B * pr.dy), rx: f(Ri), ry: f(Ri * pr.kz), fill: "url(#" + id + "boreWall)" } });
-        kids.push({ tag: "ellipse", attrs: { cx: 0, cy: 0, rx: f(Ri), ry: f(Ri * pr.kz), fill: "url(#" + id + "void)" } });
-      }
-
-      /* ---- dimensions (all sizes proportional to the bearing) ---- */
-      var S = D / 62;
-      SCALE = S;
-      var fs = 4.1 * S, ar = 1.9 * S, sw = 0.36 * S;
-      var dim = [];
-      var ink = "#0e7490";
-      var lbl = { fontSize: f(fs), fontWeight: 700, textAnchor: "middle", fontFamily: "inherit" };
-
-      /* d, inside the bore */
-      var dA = s.thrust ? B : 0;
-      var dcx = dA * pr.dx, dcy = dA * pr.dy;
-      var dl = Ri * 0.92, gap = Math.max(0.34 * Ri, fs * 1.5);
-      dim.push({ tag: "line", attrs: { x1: f(dcx - dl), y1: f(dcy), x2: f(dcx - gap), y2: f(dcy), stroke: "#7dd3fc", strokeWidth: f(sw) } });
-      dim.push({ tag: "line", attrs: { x1: f(dcx + gap), y1: f(dcy), x2: f(dcx + dl), y2: f(dcy), stroke: "#7dd3fc", strokeWidth: f(sw) } });
-      dim.push({ tag: "path", attrs: { d: "M " + f(dcx - dl) + " " + f(dcy) + " l " + f(ar * 2.6) + " " + f(-ar * 1.25) + " l 0 " + f(ar * 2.5) + " Z", fill: "#7dd3fc" } });
-      dim.push({ tag: "path", attrs: { d: "M " + f(dcx + dl) + " " + f(dcy) + " l " + f(-ar * 2.6) + " " + f(-ar * 1.25) + " l 0 " + f(ar * 2.5) + " Z", fill: "#7dd3fc" } });
-      dim.push({
-        tag: "text",
-        attrs: Object.assign({ x: f(dcx), y: f(dcy + fs * 0.36), fill: "#dbeefe" }, lbl),
-        children: ["d " + num(d)]
-      });
-
-      /* D below */
-      var dY = Ro * pr.kz + 0.30 * D;
-      dim.push({ tag: "line", attrs: { x1: f(-Ro), y1: f(Ro * pr.kz + 0.05 * D), x2: f(-Ro), y2: f(dY + 0.05 * D), stroke: ink, strokeWidth: f(sw) } });
-      dim.push({ tag: "line", attrs: { x1: f(Ro), y1: f(Ro * pr.kz + 0.05 * D), x2: f(Ro), y2: f(dY + 0.05 * D), stroke: ink, strokeWidth: f(sw) } });
-      dim.push({ tag: "line", attrs: { x1: f(-Ro), y1: f(dY), x2: f(Ro), y2: f(dY), stroke: ink, strokeWidth: f(sw * 1.2) } });
-      dim.push({ tag: "path", attrs: { d: "M " + f(-Ro) + " " + f(dY) + " l " + f(ar * 2.8) + " " + f(-ar * 1.3) + " l 0 " + f(ar * 2.6) + " Z", fill: ink } });
-      dim.push({ tag: "path", attrs: { d: "M " + f(Ro) + " " + f(dY) + " l " + f(-ar * 2.8) + " " + f(-ar * 1.3) + " l 0 " + f(ar * 2.6) + " Z", fill: ink } });
-      dim.push({
-        tag: "text",
-        attrs: Object.assign({ x: 0, y: f(dY + fs * 1.35), fill: "#155e75", stroke: "#fff", strokeWidth: f(fs * 0.28), paintOrder: "stroke" }, lbl),
-        children: ["D " + num(D)]
-      });
-
-      /* B / H along the axis, at the right */
-      var p1 = pr.p(Ro, 0, 0), p2 = pr.p(Ro, 0, B);
-      var ox = 0.09 * D, oy = 0.05 * D;
-      var q1 = [p1[0] + ox, p1[1] + oy], q2 = [p2[0] + ox, p2[1] + oy];
-      dim.push({ tag: "line", attrs: { x1: f(p1[0]), y1: f(p1[1]), x2: f(q1[0] + 0.02 * D), y2: f(q1[1] + 0.02 * D), stroke: ink, strokeWidth: f(sw) } });
-      dim.push({ tag: "line", attrs: { x1: f(p2[0]), y1: f(p2[1]), x2: f(q2[0] + 0.02 * D), y2: f(q2[1] + 0.02 * D), stroke: ink, strokeWidth: f(sw) } });
-      dim.push({ tag: "line", attrs: { x1: f(q1[0]), y1: f(q1[1]), x2: f(q2[0]), y2: f(q2[1]), stroke: ink, strokeWidth: f(sw * 1.2) } });
-      var vl = Math.sqrt(Math.pow(q2[0] - q1[0], 2) + Math.pow(q2[1] - q1[1], 2)) || 1;
-      var ux = (q2[0] - q1[0]) / vl, uy = (q2[1] - q1[1]) / vl;
-      dim.push({ tag: "path", attrs: { d: "M " + f(q1[0]) + " " + f(q1[1]) + " l " + f(ux * ar * 2.6 - uy * ar * 1.3) + " " + f(uy * ar * 2.6 + ux * ar * 1.3) + " l " + f(-ux * ar * 2.6 - uy * ar * 1.3) + " " + f(-uy * ar * 2.6 + ux * ar * 1.3) + " Z", fill: ink } });
-      dim.push({ tag: "path", attrs: { d: "M " + f(q2[0]) + " " + f(q2[1]) + " l " + f(-ux * ar * 2.6 - uy * ar * 1.3) + " " + f(-uy * ar * 2.6 + ux * ar * 1.3) + " l " + f(ux * ar * 2.6 - uy * ar * 1.3) + " " + f(uy * ar * 2.6 + ux * ar * 1.3) + " Z", fill: ink } });
-      var mx = (q1[0] + q2[0]) / 2 + uy * -fs * 0.85, my = (q1[1] + q2[1]) / 2 + ux * fs * 0.85;
-      var ang = Math.atan2(q2[1] - q1[1], q2[0] - q1[0]) * 180 / Math.PI;
-      if (ang > 90) ang -= 180;
-      if (ang < -90) ang += 180;
-      dim.push({
-        tag: "text",
-        attrs: Object.assign({ x: f(mx), y: f(my), transform: "rotate(" + f(ang) + " " + f(mx) + " " + f(my) + ")", fill: "#155e75", stroke: "#fff", strokeWidth: f(fs * 0.28), paintOrder: "stroke" }, lbl),
-        children: [letter + " " + num(B)]
-      });
-
-      kids.push({ tag: "g", attrs: {}, children: dim });
-
-      /* ---- viewbox ---- */
-      var minX = -Ro - 0.07 * D;
-      var maxX = Math.max(Ro + B * pr.dx + 0.24 * D, Ro + 0.16 * D);
-      var minY = Math.min(-Ro * pr.kz + B * pr.dy - 0.07 * D, -Ro * pr.kz - 0.07 * D);
-      var maxY = dY + fs * 1.9;
-
-      var gnx = 0.514, gny = 0.857;
-      var gcx = (Ro + B * pr.dx) / 2, gcy = (B * pr.dy) / 2;
-      var gh = Ro * 0.95;
-      var gx1 = gcx - gnx * gh, gy1 = gcy - gny * gh, gx2 = gcx + gnx * gh, gy2 = gcy + gny * gh;
-
-      var defs = {
-        tag: "defs", attrs: {}, children: [
-          { tag: "linearGradient", attrs: { id: id + "steel", gradientUnits: "userSpaceOnUse", x1: f(gx1), y1: f(gy1), x2: f(gx2), y2: f(gy2) }, children: [
-            { tag: "stop", attrs: { offset: "0", stopColor: "#e8eef4" } },
-            { tag: "stop", attrs: { offset: "0.3", stopColor: "#c3ceda" } },
-            { tag: "stop", attrs: { offset: "0.68", stopColor: "#8b9bad" } },
-            { tag: "stop", attrs: { offset: "1", stopColor: "#54657a" } }
-          ] },
-          { tag: "linearGradient", attrs: { id: id + "cut", gradientUnits: "userSpaceOnUse", x1: f(gx1), y1: f(gy1), x2: f(gx2), y2: f(gy2) }, children: [
-            { tag: "stop", attrs: { offset: "0", stopColor: "#7d8fa3" } },
-            { tag: "stop", attrs: { offset: "1", stopColor: "#3d4d60" } }
-          ] },
-          { tag: "linearGradient", attrs: { id: id + "steelLow", x1: "0", y1: "0", x2: "0", y2: "1" }, children: [
-            { tag: "stop", attrs: { offset: "0", stopColor: "#8d9cae" } },
-            { tag: "stop", attrs: { offset: "1", stopColor: "#55677a" } }
-          ] },
-          { tag: "linearGradient", attrs: { id: id + "face", x1: "0.1", y1: "0", x2: "0.4", y2: "1" }, children: [
-            { tag: "stop", attrs: { offset: "0", stopColor: "#d7dee6" } },
-            { tag: "stop", attrs: { offset: "0.55", stopColor: "#b3bfcc" } },
-            { tag: "stop", attrs: { offset: "1", stopColor: "#8d9daf" } }
-          ] },
-          { tag: "linearGradient", attrs: { id: id + "faceLow", x1: "0", y1: "0", x2: "0", y2: "1" }, children: [
-            { tag: "stop", attrs: { offset: "0", stopColor: "#93a2b4" } },
-            { tag: "stop", attrs: { offset: "1", stopColor: "#c2ccd7" } }
-          ] },
-          { tag: "linearGradient", attrs: { id: id + "inner", x1: "0", y1: "0", x2: "0", y2: "1" }, children: [
-            { tag: "stop", attrs: { offset: "0", stopColor: "#3f4d5e" } },
-            { tag: "stop", attrs: { offset: "1", stopColor: "#98a7b8" } }
-          ] },
-          { tag: "linearGradient", attrs: { id: id + "pocket", x1: "0", y1: "0", x2: "0", y2: "1" }, children: [
-            { tag: "stop", attrs: { offset: "0", stopColor: "#0a1120" } },
-            { tag: "stop", attrs: { offset: "1", stopColor: "#3a4a5e" } }
-          ] },
-          { tag: "radialGradient", attrs: { id: id + "ball", cx: "0.34", cy: "0.28", r: "0.85" }, children: [
-            { tag: "stop", attrs: { offset: "0", stopColor: "#ffffff" } },
-            { tag: "stop", attrs: { offset: "0.4", stopColor: "#d3dbe4" } },
-            { tag: "stop", attrs: { offset: "0.78", stopColor: "#8595a8" } },
-            { tag: "stop", attrs: { offset: "1", stopColor: "#4a5c6e" } }
-          ] },
-          { tag: "linearGradient", attrs: { id: id + "roll", x1: "0", y1: "0", x2: "0", y2: "1" }, children: [
-            { tag: "stop", attrs: { offset: "0", stopColor: "#f7fafc" } },
-            { tag: "stop", attrs: { offset: "0.35", stopColor: "#ccd6e0" } },
-            { tag: "stop", attrs: { offset: "1", stopColor: "#7c8da1" } }
-          ] },
-          { tag: "linearGradient", attrs: { id: id + "boreWall", x1: "0", y1: "0", x2: "0", y2: "1" }, children: [
-            { tag: "stop", attrs: { offset: "0", stopColor: "#48586b" } },
-            { tag: "stop", attrs: { offset: "1", stopColor: "#141d29" } }
-          ] },
-          { tag: "radialGradient", attrs: { id: id + "void", cx: "0.5", cy: "0.38", r: "0.8" }, children: [
-            { tag: "stop", attrs: { offset: "0", stopColor: "#22303f" } },
-            { tag: "stop", attrs: { offset: "1", stopColor: "#0a1120" } }
-          ] },
-          { tag: "clipPath", attrs: { id: id + "half" }, children: [
-            { tag: "rect", attrs: { x: f(minX - 5), y: f(minY - 5), width: f(maxX - minX + 10), height: f(B * pr.dy - (minY - 5)) } }
-          ] },
-          { tag: "clipPath", attrs: { id: id + "gap" }, children: [
-            { tag: "path", attrs: { d: pr.ring(RoGap + 0.7, RiGap - 0.7, aMid), fillRule: "evenodd" } }
-          ] }
-        ]
-      };
-
-      return {
-        tag: "svg",
-        attrs: {
-          viewBox: f(minX) + " " + f(minY) + " " + f(maxX - minX) + " " + f(maxY - minY),
-          width: "100%",
-          role: "img",
-          "aria-label": "رسم ثلاثي الأبعاد للرولمان",
-          preserveAspectRatio: "xMidYMid meet",
-          style: { display: "block", width: "100%", height: "auto" }
-        },
-        children: [defs].concat(kids)
-      };
+      upper = [race(true), race(false)].concat(centers.map((cx, i) => {
+        if (!roller) return h('circle', { key: i, cx, cy: mid, r: ballR, ...rolling });
+        if (type === 'S') {
+          return h('ellipse', { key: i, cx, cy: mid, rx: rw * 0.48, ry: rh * 0.48, transform: `rotate(${i ? 12 : -12} ${cx} ${mid})`, ...rolling });
+        }
+        return rect(cx - rw / 2, mid - rh / 2 + 1, rw, rh - 2, { key: i, rx: type === 'NA' ? 1.6 : 2.6, ...rolling });
+      }));
     }
-    return { build: build };
+    var ext = { stroke: '#7790a0', strokeWidth: 0.9 };
+    var arr = { stroke: cold, strokeWidth: 1.15, markerStart: 'url(#' + id + 'arrow)', markerEnd: 'url(#' + id + 'arrow)' };
+    var outerDimX = thrust ? x1 : leftBound;
+    var innerDimX = thrust ? x0 : rightBound;
+    var innerTop = inTop;
+    var dExtension = dimR + (thrust ? -6 : 6), DExtension = dimL + (thrust ? 6 : -6);
+    var bEdge = 27;
+    return h('figure', { className: 'bl-section' },
+      h('svg', { viewBox: '0 0 360 215', role: 'img', 'aria-label': `مقطع جانبي: ${element}، d ${d}، D ${D}، ${symbol} ${B} mm`, dir: 'ltr' },
+        h('defs', null,
+          h('pattern', { id: id + 'hatch', patternUnits: 'userSpaceOnUse', width: 7, height: 7 },
+            rect(0, 0, 7, 7, { fill: '#dbe7f1' }), path('M -2 2 L 2 -2 M 0 7 L 7 0 M 5 9 L 9 5', { fill: 'none', stroke: '#7994ab', strokeWidth: 0.8 })),
+          h('marker', { id: id + 'arrow', viewBox: '0 0 8 8', refX: 8, refY: 4, markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse', markerUnits: 'userSpaceOnUse' }, path('M 0 0 L 8 4 L 0 8 Z', { fill: cold }))),
+        line(x0 - 15, axis, x1 + 15, axis, { stroke: '#628197', strokeDasharray: '11 4 2 4', strokeWidth: 1 }),
+        h('g', { transform: `translate(0 ${axis * 2}) scale(1 -1)`, 'aria-hidden': 'true' }, ...upper),
+        h('g', null, ...upper),
+        line(x0, bEdge - 5, x0, thrust ? radTop + 5 : type === 'T' ? inTop - 5 : radTop, ext),
+        line(x1, bEdge - 5, x1, type === 'T' ? inTop - 8 : radTop, ext),
+        line(x0, bEdge, x1, bEdge, arr), label(180, 14, `${symbol} ${B}`),
+        line(DExtension, radTop, outerDimX, radTop, ext), line(DExtension, axis * 2 - radTop, outerDimX, axis * 2 - radTop, ext),
+        line(dimL, radTop, dimL, axis * 2 - radTop, arr), label(dimL + (thrust ? 13 : -13), axis, `ØD ${D}`, -90),
+        line(innerDimX, innerTop, dExtension, innerTop, ext), line(innerDimX, axis * 2 - innerTop, dExtension, axis * 2 - innerTop, ext),
+        line(dimR, innerTop, dimR, axis * 2 - innerTop, arr), label(dimR + (thrust ? -13 : 13), axis, `Ød ${d}`, -90)),
+      h('figcaption', null,
+        h('div', { className: 'bl-section-key' },
+          h('span', null, h('i', { 'aria-hidden': 'true', className: 'bl-key-roll' }), 'العنصر التدحرجي: ' + element),
+          h('span', null, h('i', { 'aria-hidden': 'true', className: 'bl-key-ring' }), ringLabels[0])),
+        h('small', null, 'مقطع جانبي توضيحي، مش على مقياس رسم · الأبعاد بالملّيمتر')));
+  }
 
-  })();
   var ISO286 = {"bands":[[0,3],[3,6],[6,10],[10,18],[18,30],[30,50],[50,65],[65,80],[80,100],[100,120],[120,140],[140,160],[160,180],[180,200],[200,225],[225,250],[250,280],[280,315],[315,355],[355,400],[400,500]],"it":{"5":[4,5,6,8,9,11,13,13,15,15,18,18,18,20,20,20,23,23,25,25,27],"6":[6,8,9,11,13,16,19,19,22,22,25,25,25,29,29,29,32,32,36,36,40],"7":[10,12,15,18,21,25,30,30,35,35,40,40,40,46,46,46,52,52,57,57,63],"8":[14,18,22,27,33,39,46,46,54,54,63,63,63,72,72,72,81,81,89,89,97],"9":[25,30,36,43,52,62,74,74,87,87,100,100,100,115,115,115,130,130,140,140,155],"10":[40,48,58,70,84,100,120,120,140,140,160,160,160,185,185,185,210,210,230,230,250],"11":[60,75,90,110,130,160,190,190,220,220,250,250,250,290,290,290,320,320,360,360,400],"12":[100,120,150,180,210,250,300,300,350,350,400,400,400,460,460,460,520,520,570,570,630]},"cls":{"e5":[[-14,-18],[-20,-25],[-25,-31],[-32,-40],[-40,-49],[-50,-61],[-60,-73],[-60,-73],[-72,-87],[-72,-87],[-85,-103],[-85,-103],[-85,-103],[-100,-120],[-100,-120],[-100,-120],[-110,-133],[-110,-133],[-125,-150],[-125,-150],[-135,-162]],"e6":[[-14,-20],[-20,-28],[-25,-34],[-32,-43],[-40,-53],[-50,-66],[-60,-79],[-60,-79],[-72,-94],[-72,-94],[-85,-110],[-85,-110],[-85,-110],[-100,-129],[-100,-129],[-100,-129],[-110,-142],[-110,-142],[-125,-161],[-125,-161],[-135,-175]],"e7":[[-14,-24],[-20,-32],[-25,-40],[-32,-50],[-40,-61],[-50,-75],[-60,-90],[-60,-90],[-72,-107],[-72,-107],[-85,-125],[-85,-125],[-85,-125],[-100,-146],[-100,-146],[-100,-146],[-110,-162],[-110,-162],[-125,-182],[-125,-182],[-135,-198]],"e8":[[-14,-28],[-20,-38],[-25,-47],[-32,-59],[-40,-73],[-50,-89],[-60,-106],[-60,-106],[-72,-126],[-72,-126],[-85,-148],[-85,-148],[-85,-148],[-100,-172],[-100,-172],[-100,-172],[-110,-191],[-110,-191],[-125,-214],[-125,-214],[-135,-232]],"e9":[[-14,-39],[-20,-50],[-25,-61],[-32,-75],[-40,-92],[-50,-112],[-60,-134],[-60,-134],[-72,-159],[-72,-159],[-85,-185],[-85,-185],[-85,-185],[-100,-215],[-100,-215],[-100,-215],[-110,-240],[-110,-240],[-125,-265],[-125,-265],[-135,-290]],"e10":[[-14,-54],[-20,-68],[-25,-83],[-32,-102],[-40,-124],[-50,-150],[-60,-180],[-60,-180],[-72,-212],[-72,-212],[-85,-245],[-85,-245],[-85,-245],[-100,-285],[-100,-285],[-100,-285],[-110,-320],[-110,-320],[-125,-355],[-125,-355],[-135,-385]],"e11":[[-14,-74],[-20,-95],[-25,-115],[-32,-142],[-40,-170],[-50,-210],[-60,-250],[-60,-250],[-72,-292],[-72,-292],[-85,-335],[-85,-335],[-85,-335],[-100,-390],[-100,-390],[-100,-390],[-110,-430],[-110,-430],[-125,-485],[-125,-485],[-135,-535]],"f5":[[-6,-10],[-10,-15],[-13,-19],[-16,-24],[-20,-29],[-25,-36],[-30,-43],[-30,-43],[-36,-51],[-36,-51],[-43,-61],[-43,-61],[-43,-61],[-50,-70],[-50,-70],[-50,-70],[-56,-79],[-56,-79],[-62,-87],[-62,-87],[-68,-95]],"f6":[[-6,-12],[-10,-18],[-13,-22],[-16,-27],[-20,-33],[-25,-41],[-30,-49],[-30,-49],[-36,-58],[-36,-58],[-43,-68],[-43,-68],[-43,-68],[-50,-79],[-50,-79],[-50,-79],[-56,-88],[-56,-88],[-62,-98],[-62,-98],[-68,-108]],"f7":[[-6,-16],[-10,-22],[-13,-28],[-16,-34],[-20,-41],[-25,-50],[-30,-60],[-30,-60],[-36,-71],[-36,-71],[-43,-83],[-43,-83],[-43,-83],[-50,-96],[-50,-96],[-50,-96],[-56,-108],[-56,-108],[-62,-119],[-62,-119],[-68,-131]],"f8":[[-6,-20],[-10,-28],[-13,-35],[-16,-43],[-20,-53],[-25,-64],[-30,-76],[-30,-76],[-36,-90],[-36,-90],[-43,-106],[-43,-106],[-43,-106],[-50,-122],[-50,-122],[-50,-122],[-56,-137],[-56,-137],[-62,-151],[-62,-151],[-68,-165]],"f9":[[-6,-31],[-10,-40],[-13,-49],[-16,-59],[-20,-72],[-25,-87],[-30,-104],[-30,-104],[-36,-123],[-36,-123],[-43,-143],[-43,-143],[-43,-143],[-50,-165],[-50,-165],[-50,-165],[-56,-186],[-56,-186],[-62,-202],[-62,-202],[-68,-223]],"f10":[[-6,-46],[-10,-58],[-13,-71],[-16,-86],[-20,-104],[-25,-125],[-30,-150],[-30,-150],[-36,-176],[-36,-176],[-43,-203],[-43,-203],[-43,-203],[-50,-235],[-50,-235],[-50,-235],[-56,-266],[-56,-266],[-62,-292],[-62,-292],[-68,-318]],"f11":[[-6,-66],[-10,-85],[-13,-103],[-16,-126],[-20,-150],[-25,-185],[-30,-220],[-30,-220],[-36,-256],[-36,-256],[-43,-293],[-43,-293],[-43,-293],[-50,-340],[-50,-340],[-50,-340],[-56,-376],[-56,-376],[-62,-422],[-62,-422],[-68,-468]],"g5":[[-2,-6],[-4,-9],[-5,-11],[-6,-14],[-7,-16],[-9,-20],[-10,-23],[-10,-23],[-12,-27],[-12,-27],[-14,-32],[-14,-32],[-14,-32],[-15,-35],[-15,-35],[-15,-35],[-17,-40],[-17,-40],[-18,-43],[-18,-43],[-20,-47]],"g6":[[-2,-8],[-4,-12],[-5,-14],[-6,-17],[-7,-20],[-9,-25],[-10,-29],[-10,-29],[-12,-34],[-12,-34],[-14,-39],[-14,-39],[-14,-39],[-15,-44],[-15,-44],[-15,-44],[-17,-49],[-17,-49],[-18,-54],[-18,-54],[-20,-60]],"g7":[[-2,-12],[-4,-16],[-5,-20],[-6,-24],[-7,-28],[-9,-34],[-10,-40],[-10,-40],[-12,-47],[-12,-47],[-14,-54],[-14,-54],[-14,-54],[-15,-61],[-15,-61],[-15,-61],[-17,-69],[-17,-69],[-18,-75],[-18,-75],[-20,-83]],"g8":[[-2,-16],[-4,-22],[-5,-27],[-6,-33],[-7,-40],[-9,-48],[-10,-56],[-10,-56],[-12,-66],[-12,-66],[-14,-77],[-14,-77],[-14,-77],[-15,-87],[-15,-87],[-15,-87],[-17,-98],[-17,-98],[-18,-107],[-18,-107],[-20,-117]],"g9":[[-2,-27],[-4,-34],[-5,-41],[-6,-49],[-7,-59],[-9,-71],[-10,-84],[-10,-84],[-12,-99],[-12,-99],[-14,-114],[-14,-114],[-14,-114],[-15,-130],[-15,-130],[-15,-130],[-17,-147],[-17,-147],[-18,-158],[-18,-158],[-20,-175]],"g10":[[-2,-42],[-4,-52],[-5,-63],[-6,-76],[-7,-91],[-9,-109],[-10,-130],[-10,-130],[-12,-152],[-12,-152],[-14,-174],[-14,-174],[-14,-174],[-15,-200],[-15,-200],[-15,-200],[-17,-227],[-17,-227],[-18,-248],[-18,-248],[-20,-270]],"g11":[[-2,-62],[-4,-79],[-5,-95],[-6,-116],[-7,-137],[-9,-169],[-10,-200],[-10,-200],[-12,-232],[-12,-232],[-14,-264],[-14,-264],[-14,-264],[-15,-305],[-15,-305],[-15,-305],[-17,-337],[-17,-337],[-18,-378],[-18,-378],[-20,-420]],"h5":[[0,-4],[0,-5],[0,-6],[0,-8],[0,-9],[0,-11],[0,-13],[0,-13],[0,-15],[0,-15],[0,-18],[0,-18],[0,-18],[0,-20],[0,-20],[0,-20],[0,-23],[0,-23],[0,-25],[0,-25],[0,-27]],"h6":[[0,-6],[0,-8],[0,-9],[0,-11],[0,-13],[0,-16],[0,-19],[0,-19],[0,-22],[0,-22],[0,-25],[0,-25],[0,-25],[0,-29],[0,-29],[0,-29],[0,-32],[0,-32],[0,-36],[0,-36],[0,-40]],"h7":[[0,-10],[0,-12],[0,-15],[0,-18],[0,-21],[0,-25],[0,-30],[0,-30],[0,-35],[0,-35],[0,-40],[0,-40],[0,-40],[0,-46],[0,-46],[0,-46],[0,-52],[0,-52],[0,-57],[0,-57],[0,-63]],"h8":[[0,-14],[0,-18],[0,-22],[0,-27],[0,-33],[0,-39],[0,-46],[0,-46],[0,-54],[0,-54],[0,-63],[0,-63],[0,-63],[0,-72],[0,-72],[0,-72],[0,-81],[0,-81],[0,-89],[0,-89],[0,-97]],"h9":[[0,-25],[0,-30],[0,-36],[0,-43],[0,-52],[0,-62],[0,-74],[0,-74],[0,-87],[0,-87],[0,-100],[0,-100],[0,-100],[0,-115],[0,-115],[0,-115],[0,-130],[0,-130],[0,-140],[0,-140],[0,-155]],"h10":[[0,-40],[0,-48],[0,-58],[0,-70],[0,-84],[0,-100],[0,-120],[0,-120],[0,-140],[0,-140],[0,-160],[0,-160],[0,-160],[0,-185],[0,-185],[0,-185],[0,-210],[0,-210],[0,-230],[0,-230],[0,-250]],"h11":[[0,-60],[0,-75],[0,-90],[0,-110],[0,-130],[0,-160],[0,-190],[0,-190],[0,-220],[0,-220],[0,-250],[0,-250],[0,-250],[0,-290],[0,-290],[0,-290],[0,-320],[0,-320],[0,-360],[0,-360],[0,-400]],"m5":[[6,2],[9,4],[12,6],[15,7],[17,8],[20,9],[24,11],[24,11],[28,13],[28,13],[33,15],[33,15],[33,15],[37,17],[37,17],[37,17],[43,20],[43,20],[46,21],[46,21],[50,23]],"m6":[[8,2],[12,4],[15,6],[18,7],[21,8],[25,9],[30,11],[30,11],[35,13],[35,13],[40,15],[40,15],[40,15],[46,17],[46,17],[46,17],[52,20],[52,20],[57,21],[57,21],[63,23]],"m7":[[12,2],[16,4],[21,6],[25,7],[29,8],[34,9],[41,11],[41,11],[48,13],[48,13],[55,15],[55,15],[55,15],[63,17],[63,17],[63,17],[72,20],[72,20],[78,21],[78,21],[86,23]],"m8":[[16,2],[22,4],[28,6],[34,7],[41,8],[48,9],[57,11],[57,11],[67,13],[67,13],[78,15],[78,15],[78,15],[89,17],[89,17],[89,17],[101,20],[101,20],[110,21],[110,21],[120,23]],"m9":[[27,2],[34,4],[42,6],[50,7],[60,8],[71,9],[85,11],[85,11],[100,13],[100,13],[115,15],[115,15],[115,15],[132,17],[132,17],[132,17],[150,20],[150,20],[161,21],[161,21],[178,23]],"m10":[[42,2],[52,4],[64,6],[77,7],[92,8],[109,9],[131,11],[131,11],[153,13],[153,13],[175,15],[175,15],[175,15],[202,17],[202,17],[202,17],[230,20],[230,20],[251,21],[251,21],[273,23]],"m11":[[62,2],[79,4],[96,6],[117,7],[138,8],[169,9],[201,11],[201,11],[233,13],[233,13],[265,15],[265,15],[265,15],[307,17],[307,17],[307,17],[340,20],[340,20],[381,21],[381,21],[423,23]],"n5":[[8,4],[13,8],[16,10],[20,12],[24,15],[28,17],[33,20],[33,20],[38,23],[38,23],[45,27],[45,27],[45,27],[51,31],[51,31],[51,31],[57,34],[57,34],[62,37],[62,37],[67,40]],"n6":[[10,4],[16,8],[19,10],[23,12],[28,15],[33,17],[39,20],[39,20],[45,23],[45,23],[52,27],[52,27],[52,27],[60,31],[60,31],[60,31],[66,34],[66,34],[73,37],[73,37],[80,40]],"n7":[[14,4],[20,8],[25,10],[30,12],[36,15],[42,17],[50,20],[50,20],[58,23],[58,23],[67,27],[67,27],[67,27],[77,31],[77,31],[77,31],[86,34],[86,34],[94,37],[94,37],[103,40]],"n8":[[18,4],[26,8],[32,10],[39,12],[48,15],[56,17],[66,20],[66,20],[77,23],[77,23],[90,27],[90,27],[90,27],[103,31],[103,31],[103,31],[115,34],[115,34],[126,37],[126,37],[137,40]],"n9":[[29,4],[38,8],[46,10],[55,12],[67,15],[79,17],[94,20],[94,20],[110,23],[110,23],[127,27],[127,27],[127,27],[146,31],[146,31],[146,31],[164,34],[164,34],[177,37],[177,37],[195,40]],"n10":[[44,4],[56,8],[68,10],[82,12],[99,15],[117,17],[140,20],[140,20],[163,23],[163,23],[187,27],[187,27],[187,27],[216,31],[216,31],[216,31],[244,34],[244,34],[267,37],[267,37],[290,40]],"n11":[[64,4],[83,8],[100,10],[122,12],[145,15],[177,17],[210,20],[210,20],[243,23],[243,23],[277,27],[277,27],[277,27],[321,31],[321,31],[321,31],[354,34],[354,34],[397,37],[397,37],[440,40]],"p5":[[10,6],[17,12],[21,15],[26,18],[31,22],[37,26],[45,32],[45,32],[52,37],[52,37],[61,43],[61,43],[61,43],[70,50],[70,50],[70,50],[79,56],[79,56],[87,62],[87,62],[95,68]],"p6":[[12,6],[20,12],[24,15],[29,18],[35,22],[42,26],[51,32],[51,32],[59,37],[59,37],[68,43],[68,43],[68,43],[79,50],[79,50],[79,50],[88,56],[88,56],[98,62],[98,62],[108,68]],"p7":[[16,6],[24,12],[30,15],[36,18],[43,22],[51,26],[62,32],[62,32],[72,37],[72,37],[83,43],[83,43],[83,43],[96,50],[96,50],[96,50],[108,56],[108,56],[119,62],[119,62],[131,68]],"p8":[[20,6],[30,12],[37,15],[45,18],[55,22],[65,26],[78,32],[78,32],[91,37],[91,37],[106,43],[106,43],[106,43],[122,50],[122,50],[122,50],[137,56],[137,56],[151,62],[151,62],[165,68]],"p9":[[31,6],[42,12],[51,15],[61,18],[74,22],[88,26],[106,32],[106,32],[124,37],[124,37],[143,43],[143,43],[143,43],[165,50],[165,50],[165,50],[186,56],[186,56],[202,62],[202,62],[223,68]],"p10":[[46,6],[60,12],[73,15],[88,18],[106,22],[126,26],[152,32],[152,32],[177,37],[177,37],[203,43],[203,43],[203,43],[235,50],[235,50],[235,50],[266,56],[266,56],[292,62],[292,62],[318,68]],"p11":[[66,6],[87,12],[105,15],[128,18],[152,22],[186,26],[222,32],[222,32],[257,37],[257,37],[293,43],[293,43],[293,43],[340,50],[340,50],[340,50],[376,56],[376,56],[422,62],[422,62],[468,68]],"r5":[[14,10],[20,15],[25,19],[31,23],[37,28],[45,34],[54,41],[56,43],[66,51],[69,54],[81,63],[83,65],[86,68],[97,77],[100,80],[104,84],[117,94],[121,98],[133,108],[139,114],[153,126]],"r6":[[16,10],[23,15],[28,19],[34,23],[41,28],[50,34],[60,41],[62,43],[73,51],[76,54],[88,63],[90,65],[93,68],[106,77],[109,80],[113,84],[126,94],[130,98],[144,108],[150,114],[166,126]],"r7":[[20,10],[27,15],[34,19],[41,23],[49,28],[59,34],[71,41],[73,43],[86,51],[89,54],[103,63],[105,65],[108,68],[123,77],[126,80],[130,84],[146,94],[150,98],[165,108],[171,114],[189,126]],"r8":[[24,10],[33,15],[41,19],[50,23],[61,28],[73,34],[87,41],[89,43],[105,51],[108,54],[126,63],[128,65],[131,68],[149,77],[152,80],[156,84],[175,94],[179,98],[197,108],[203,114],[223,126]],"r9":[[35,10],[45,15],[55,19],[66,23],[80,28],[96,34],[115,41],[117,43],[138,51],[141,54],[163,63],[165,65],[168,68],[192,77],[195,80],[199,84],[224,94],[228,98],[248,108],[254,114],[281,126]],"r10":[[50,10],[63,15],[77,19],[93,23],[112,28],[134,34],[161,41],[163,43],[191,51],[194,54],[223,63],[225,65],[228,68],[262,77],[265,80],[269,84],[304,94],[308,98],[338,108],[344,114],[376,126]],"r11":[[70,10],[90,15],[109,19],[133,23],[158,28],[194,34],[231,41],[233,43],[271,51],[274,54],[313,63],[315,65],[318,68],[367,77],[370,80],[374,84],[414,94],[418,98],[468,108],[474,114],[526,126]],"s5":[[18,14],[24,19],[29,23],[36,28],[44,35],[54,43],[66,53],[72,59],[86,71],[94,79],[110,92],[118,100],[126,108],[142,122],[150,130],[160,140],[181,158],[193,170],[215,190],[233,208],[259,232]],"s6":[[20,14],[27,19],[32,23],[39,28],[48,35],[59,43],[72,53],[78,59],[93,71],[101,79],[117,92],[125,100],[133,108],[151,122],[159,130],[169,140],[190,158],[202,170],[226,190],[244,208],[272,232]],"s7":[[24,14],[31,19],[38,23],[46,28],[56,35],[68,43],[83,53],[89,59],[106,71],[114,79],[132,92],[140,100],[148,108],[168,122],[176,130],[186,140],[210,158],[222,170],[247,190],[265,208],[295,232]],"s8":[[28,14],[37,19],[45,23],[55,28],[68,35],[82,43],[99,53],[105,59],[125,71],[133,79],[155,92],[163,100],[171,108],[194,122],[202,130],[212,140],[239,158],[251,170],[279,190],[297,208],[329,232]],"s9":[[39,14],[49,19],[59,23],[71,28],[87,35],[105,43],[127,53],[133,59],[158,71],[166,79],[192,92],[200,100],[208,108],[237,122],[245,130],[255,140],[288,158],[300,170],[330,190],[348,208],[387,232]],"s10":[[54,14],[67,19],[81,23],[98,28],[119,35],[143,43],[173,53],[179,59],[211,71],[219,79],[252,92],[260,100],[268,108],[307,122],[315,130],[325,140],[368,158],[380,170],[420,190],[438,208],[482,232]],"s11":[[74,14],[94,19],[113,23],[138,28],[165,35],[203,43],[243,53],[249,59],[291,71],[299,79],[342,92],[350,100],[358,108],[412,122],[420,130],[430,140],[478,158],[490,170],[550,190],[568,208],[632,232]],"js5":[[2.0,-2.0],[2.5,-2.5],[3.0,-3.0],[4.0,-4.0],[4.5,-4.5],[5.5,-5.5],[6.5,-6.5],[6.5,-6.5],[7.5,-7.5],[7.5,-7.5],[9.0,-9.0],[9.0,-9.0],[9.0,-9.0],[10.0,-10.0],[10.0,-10.0],[10.0,-10.0],[11.5,-11.5],[11.5,-11.5],[12.5,-12.5],[12.5,-12.5],[13.5,-13.5]],"js6":[[3.0,-3.0],[4.0,-4.0],[4.5,-4.5],[5.5,-5.5],[6.5,-6.5],[8.0,-8.0],[9.5,-9.5],[9.5,-9.5],[11.0,-11.0],[11.0,-11.0],[12.5,-12.5],[12.5,-12.5],[12.5,-12.5],[14.5,-14.5],[14.5,-14.5],[14.5,-14.5],[16.0,-16.0],[16.0,-16.0],[18.0,-18.0],[18.0,-18.0],[20.0,-20.0]],"js7":[[5.0,-5.0],[6.0,-6.0],[7.5,-7.5],[9.0,-9.0],[10.5,-10.5],[12.5,-12.5],[15.0,-15.0],[15.0,-15.0],[17.5,-17.5],[17.5,-17.5],[20.0,-20.0],[20.0,-20.0],[20.0,-20.0],[23.0,-23.0],[23.0,-23.0],[23.0,-23.0],[26.0,-26.0],[26.0,-26.0],[28.5,-28.5],[28.5,-28.5],[31.5,-31.5]],"js8":[[7.0,-7.0],[9.0,-9.0],[11.0,-11.0],[13.5,-13.5],[16.5,-16.5],[19.5,-19.5],[23.0,-23.0],[23.0,-23.0],[27.0,-27.0],[27.0,-27.0],[31.5,-31.5],[31.5,-31.5],[31.5,-31.5],[36.0,-36.0],[36.0,-36.0],[36.0,-36.0],[40.5,-40.5],[40.5,-40.5],[44.5,-44.5],[44.5,-44.5],[48.5,-48.5]],"js9":[[12.5,-12.5],[15.0,-15.0],[18.0,-18.0],[21.5,-21.5],[26.0,-26.0],[31.0,-31.0],[37.0,-37.0],[37.0,-37.0],[43.5,-43.5],[43.5,-43.5],[50.0,-50.0],[50.0,-50.0],[50.0,-50.0],[57.5,-57.5],[57.5,-57.5],[57.5,-57.5],[65.0,-65.0],[65.0,-65.0],[70.0,-70.0],[70.0,-70.0],[77.5,-77.5]],"js10":[[20.0,-20.0],[24.0,-24.0],[29.0,-29.0],[35.0,-35.0],[42.0,-42.0],[50.0,-50.0],[60.0,-60.0],[60.0,-60.0],[70.0,-70.0],[70.0,-70.0],[80.0,-80.0],[80.0,-80.0],[80.0,-80.0],[92.5,-92.5],[92.5,-92.5],[92.5,-92.5],[105.0,-105.0],[105.0,-105.0],[115.0,-115.0],[115.0,-115.0],[125.0,-125.0]],"js11":[[30.0,-30.0],[37.5,-37.5],[45.0,-45.0],[55.0,-55.0],[65.0,-65.0],[80.0,-80.0],[95.0,-95.0],[95.0,-95.0],[110.0,-110.0],[110.0,-110.0],[125.0,-125.0],[125.0,-125.0],[125.0,-125.0],[145.0,-145.0],[145.0,-145.0],[145.0,-145.0],[160.0,-160.0],[160.0,-160.0],[180.0,-180.0],[180.0,-180.0],[200.0,-200.0]],"k5":[[4,0],[6,1],[7,1],[9,1],[11,2],[13,2],[15,2],[15,2],[18,3],[18,3],[21,3],[21,3],[21,3],[24,4],[24,4],[24,4],[27,4],[27,4],[29,4],[29,4],[32,5]],"k6":[[6,0],[9,1],[10,1],[12,1],[15,2],[18,2],[21,2],[21,2],[25,3],[25,3],[28,3],[28,3],[28,3],[33,4],[33,4],[33,4],[36,4],[36,4],[40,4],[40,4],[45,5]],"k7":[[10,0],[13,1],[16,1],[19,1],[23,2],[27,2],[32,2],[32,2],[38,3],[38,3],[43,3],[43,3],[43,3],[50,4],[50,4],[50,4],[56,4],[56,4],[61,4],[61,4],[68,5]],"E5":[[18,14],[25,20],[31,25],[40,32],[49,40],[61,50],[73,60],[73,60],[87,72],[87,72],[103,85],[103,85],[103,85],[120,100],[120,100],[120,100],[133,110],[133,110],[150,125],[150,125],[162,135]],"E6":[[20,14],[28,20],[34,25],[43,32],[53,40],[66,50],[79,60],[79,60],[94,72],[94,72],[110,85],[110,85],[110,85],[129,100],[129,100],[129,100],[142,110],[142,110],[161,125],[161,125],[175,135]],"E7":[[24,14],[32,20],[40,25],[50,32],[61,40],[75,50],[90,60],[90,60],[107,72],[107,72],[125,85],[125,85],[125,85],[146,100],[146,100],[146,100],[162,110],[162,110],[182,125],[182,125],[198,135]],"E8":[[28,14],[38,20],[47,25],[59,32],[73,40],[89,50],[106,60],[106,60],[126,72],[126,72],[148,85],[148,85],[148,85],[172,100],[172,100],[172,100],[191,110],[191,110],[214,125],[214,125],[232,135]],"E9":[[39,14],[50,20],[61,25],[75,32],[92,40],[112,50],[134,60],[134,60],[159,72],[159,72],[185,85],[185,85],[185,85],[215,100],[215,100],[215,100],[240,110],[240,110],[265,125],[265,125],[290,135]],"E10":[[54,14],[68,20],[83,25],[102,32],[124,40],[150,50],[180,60],[180,60],[212,72],[212,72],[245,85],[245,85],[245,85],[285,100],[285,100],[285,100],[320,110],[320,110],[355,125],[355,125],[385,135]],"E11":[[74,14],[95,20],[115,25],[142,32],[170,40],[210,50],[250,60],[250,60],[292,72],[292,72],[335,85],[335,85],[335,85],[390,100],[390,100],[390,100],[430,110],[430,110],[485,125],[485,125],[535,135]],"F5":[[10,6],[15,10],[19,13],[24,16],[29,20],[36,25],[43,30],[43,30],[51,36],[51,36],[61,43],[61,43],[61,43],[70,50],[70,50],[70,50],[79,56],[79,56],[87,62],[87,62],[95,68]],"F6":[[12,6],[18,10],[22,13],[27,16],[33,20],[41,25],[49,30],[49,30],[58,36],[58,36],[68,43],[68,43],[68,43],[79,50],[79,50],[79,50],[88,56],[88,56],[98,62],[98,62],[108,68]],"F7":[[16,6],[22,10],[28,13],[34,16],[41,20],[50,25],[60,30],[60,30],[71,36],[71,36],[83,43],[83,43],[83,43],[96,50],[96,50],[96,50],[108,56],[108,56],[119,62],[119,62],[131,68]],"F8":[[20,6],[28,10],[35,13],[43,16],[53,20],[64,25],[76,30],[76,30],[90,36],[90,36],[106,43],[106,43],[106,43],[122,50],[122,50],[122,50],[137,56],[137,56],[151,62],[151,62],[165,68]],"F9":[[31,6],[40,10],[49,13],[59,16],[72,20],[87,25],[104,30],[104,30],[123,36],[123,36],[143,43],[143,43],[143,43],[165,50],[165,50],[165,50],[186,56],[186,56],[202,62],[202,62],[223,68]],"F10":[[46,6],[58,10],[71,13],[86,16],[104,20],[125,25],[150,30],[150,30],[176,36],[176,36],[203,43],[203,43],[203,43],[235,50],[235,50],[235,50],[266,56],[266,56],[292,62],[292,62],[318,68]],"F11":[[66,6],[85,10],[103,13],[126,16],[150,20],[185,25],[220,30],[220,30],[256,36],[256,36],[293,43],[293,43],[293,43],[340,50],[340,50],[340,50],[376,56],[376,56],[422,62],[422,62],[468,68]],"G5":[[6,2],[9,4],[11,5],[14,6],[16,7],[20,9],[23,10],[23,10],[27,12],[27,12],[32,14],[32,14],[32,14],[35,15],[35,15],[35,15],[40,17],[40,17],[43,18],[43,18],[47,20]],"G6":[[8,2],[12,4],[14,5],[17,6],[20,7],[25,9],[29,10],[29,10],[34,12],[34,12],[39,14],[39,14],[39,14],[44,15],[44,15],[44,15],[49,17],[49,17],[54,18],[54,18],[60,20]],"G7":[[12,2],[16,4],[20,5],[24,6],[28,7],[34,9],[40,10],[40,10],[47,12],[47,12],[54,14],[54,14],[54,14],[61,15],[61,15],[61,15],[69,17],[69,17],[75,18],[75,18],[83,20]],"G8":[[16,2],[22,4],[27,5],[33,6],[40,7],[48,9],[56,10],[56,10],[66,12],[66,12],[77,14],[77,14],[77,14],[87,15],[87,15],[87,15],[98,17],[98,17],[107,18],[107,18],[117,20]],"G9":[[27,2],[34,4],[41,5],[49,6],[59,7],[71,9],[84,10],[84,10],[99,12],[99,12],[114,14],[114,14],[114,14],[130,15],[130,15],[130,15],[147,17],[147,17],[158,18],[158,18],[175,20]],"G10":[[42,2],[52,4],[63,5],[76,6],[91,7],[109,9],[130,10],[130,10],[152,12],[152,12],[174,14],[174,14],[174,14],[200,15],[200,15],[200,15],[227,17],[227,17],[248,18],[248,18],[270,20]],"G11":[[62,2],[79,4],[95,5],[116,6],[137,7],[169,9],[200,10],[200,10],[232,12],[232,12],[264,14],[264,14],[264,14],[305,15],[305,15],[305,15],[337,17],[337,17],[378,18],[378,18],[420,20]],"H5":[[4,0],[5,0],[6,0],[8,0],[9,0],[11,0],[13,0],[13,0],[15,0],[15,0],[18,0],[18,0],[18,0],[20,0],[20,0],[20,0],[23,0],[23,0],[25,0],[25,0],[27,0]],"H6":[[6,0],[8,0],[9,0],[11,0],[13,0],[16,0],[19,0],[19,0],[22,0],[22,0],[25,0],[25,0],[25,0],[29,0],[29,0],[29,0],[32,0],[32,0],[36,0],[36,0],[40,0]],"H7":[[10,0],[12,0],[15,0],[18,0],[21,0],[25,0],[30,0],[30,0],[35,0],[35,0],[40,0],[40,0],[40,0],[46,0],[46,0],[46,0],[52,0],[52,0],[57,0],[57,0],[63,0]],"H8":[[14,0],[18,0],[22,0],[27,0],[33,0],[39,0],[46,0],[46,0],[54,0],[54,0],[63,0],[63,0],[63,0],[72,0],[72,0],[72,0],[81,0],[81,0],[89,0],[89,0],[97,0]],"H9":[[25,0],[30,0],[36,0],[43,0],[52,0],[62,0],[74,0],[74,0],[87,0],[87,0],[100,0],[100,0],[100,0],[115,0],[115,0],[115,0],[130,0],[130,0],[140,0],[140,0],[155,0]],"H10":[[40,0],[48,0],[58,0],[70,0],[84,0],[100,0],[120,0],[120,0],[140,0],[140,0],[160,0],[160,0],[160,0],[185,0],[185,0],[185,0],[210,0],[210,0],[230,0],[230,0],[250,0]],"H11":[[60,0],[75,0],[90,0],[110,0],[130,0],[160,0],[190,0],[190,0],[220,0],[220,0],[250,0],[250,0],[250,0],[290,0],[290,0],[290,0],[320,0],[320,0],[360,0],[360,0],[400,0]],"JS5":[[2.0,-2.0],[2.5,-2.5],[3.0,-3.0],[4.0,-4.0],[4.5,-4.5],[5.5,-5.5],[6.5,-6.5],[6.5,-6.5],[7.5,-7.5],[7.5,-7.5],[9.0,-9.0],[9.0,-9.0],[9.0,-9.0],[10.0,-10.0],[10.0,-10.0],[10.0,-10.0],[11.5,-11.5],[11.5,-11.5],[12.5,-12.5],[12.5,-12.5],[13.5,-13.5]],"JS6":[[3.0,-3.0],[4.0,-4.0],[4.5,-4.5],[5.5,-5.5],[6.5,-6.5],[8.0,-8.0],[9.5,-9.5],[9.5,-9.5],[11.0,-11.0],[11.0,-11.0],[12.5,-12.5],[12.5,-12.5],[12.5,-12.5],[14.5,-14.5],[14.5,-14.5],[14.5,-14.5],[16.0,-16.0],[16.0,-16.0],[18.0,-18.0],[18.0,-18.0],[20.0,-20.0]],"JS7":[[5.0,-5.0],[6.0,-6.0],[7.5,-7.5],[9.0,-9.0],[10.5,-10.5],[12.5,-12.5],[15.0,-15.0],[15.0,-15.0],[17.5,-17.5],[17.5,-17.5],[20.0,-20.0],[20.0,-20.0],[20.0,-20.0],[23.0,-23.0],[23.0,-23.0],[23.0,-23.0],[26.0,-26.0],[26.0,-26.0],[28.5,-28.5],[28.5,-28.5],[31.5,-31.5]],"JS8":[[7.0,-7.0],[9.0,-9.0],[11.0,-11.0],[13.5,-13.5],[16.5,-16.5],[19.5,-19.5],[23.0,-23.0],[23.0,-23.0],[27.0,-27.0],[27.0,-27.0],[31.5,-31.5],[31.5,-31.5],[31.5,-31.5],[36.0,-36.0],[36.0,-36.0],[36.0,-36.0],[40.5,-40.5],[40.5,-40.5],[44.5,-44.5],[44.5,-44.5],[48.5,-48.5]],"JS9":[[12.5,-12.5],[15.0,-15.0],[18.0,-18.0],[21.5,-21.5],[26.0,-26.0],[31.0,-31.0],[37.0,-37.0],[37.0,-37.0],[43.5,-43.5],[43.5,-43.5],[50.0,-50.0],[50.0,-50.0],[50.0,-50.0],[57.5,-57.5],[57.5,-57.5],[57.5,-57.5],[65.0,-65.0],[65.0,-65.0],[70.0,-70.0],[70.0,-70.0],[77.5,-77.5]],"JS10":[[20.0,-20.0],[24.0,-24.0],[29.0,-29.0],[35.0,-35.0],[42.0,-42.0],[50.0,-50.0],[60.0,-60.0],[60.0,-60.0],[70.0,-70.0],[70.0,-70.0],[80.0,-80.0],[80.0,-80.0],[80.0,-80.0],[92.5,-92.5],[92.5,-92.5],[92.5,-92.5],[105.0,-105.0],[105.0,-105.0],[115.0,-115.0],[115.0,-115.0],[125.0,-125.0]],"JS11":[[30.0,-30.0],[37.5,-37.5],[45.0,-45.0],[55.0,-55.0],[65.0,-65.0],[80.0,-80.0],[95.0,-95.0],[95.0,-95.0],[110.0,-110.0],[110.0,-110.0],[125.0,-125.0],[125.0,-125.0],[125.0,-125.0],[145.0,-145.0],[145.0,-145.0],[145.0,-145.0],[160.0,-160.0],[160.0,-160.0],[180.0,-180.0],[180.0,-180.0],[200.0,-200.0]],"K6":[[2,-4],[2,-6],[2,-7],[2,-9],[2,-11],[3,-13],[4,-15],[4,-15],[4,-18],[4,-18],[4,-21],[4,-21],[4,-21],[5,-24],[5,-24],[5,-24],[5,-27],[5,-27],[7,-29],[7,-29],[8,-32]],"K7":[[4,-6],[3,-9],[5,-10],[6,-12],[6,-15],[7,-18],[9,-21],[9,-21],[10,-25],[10,-25],[12,-28],[12,-28],[12,-28],[13,-33],[13,-33],[13,-33],[16,-36],[16,-36],[17,-40],[17,-40],[18,-45]],"M6":[[0,-6],[-1,-9],[-3,-12],[-4,-15],[-4,-17],[-4,-20],[-5,-24],[-5,-24],[-6,-28],[-6,-28],[-8,-33],[-8,-33],[-8,-33],[-8,-37],[-8,-37],[-8,-37],[-11,-43],[-11,-43],[-10,-46],[-10,-46],[-10,-50]],"M7":[[2,-8],[0,-12],[0,-15],[0,-18],[0,-21],[0,-25],[0,-30],[0,-30],[0,-35],[0,-35],[0,-40],[0,-40],[0,-40],[0,-46],[0,-46],[0,-46],[0,-52],[0,-52],[0,-57],[0,-57],[0,-63]],"M8":[[2,-12],[2,-16],[1,-21],[2,-25],[4,-29],[5,-34],[5,-41],[5,-41],[6,-48],[6,-48],[8,-55],[8,-55],[8,-55],[9,-63],[9,-63],[9,-63],[9,-72],[9,-72],[11,-78],[11,-78],[11,-86]],"N6":[[-2,-8],[-5,-13],[-7,-16],[-9,-20],[-11,-24],[-12,-28],[-14,-33],[-14,-33],[-16,-38],[-16,-38],[-20,-45],[-20,-45],[-20,-45],[-22,-51],[-22,-51],[-22,-51],[-25,-57],[-25,-57],[-26,-62],[-26,-62],[-27,-67]],"N7":[[0,-10],[-4,-16],[-4,-19],[-5,-23],[-7,-28],[-8,-33],[-9,-39],[-9,-39],[-10,-45],[-10,-45],[-12,-52],[-12,-52],[-12,-52],[-14,-60],[-14,-60],[-14,-60],[-14,-66],[-14,-66],[-16,-73],[-16,-73],[-17,-80]],"N8":[[0,-14],[-2,-20],[-3,-25],[-3,-30],[-3,-36],[-3,-42],[-4,-50],[-4,-50],[-4,-58],[-4,-58],[-4,-67],[-4,-67],[-4,-67],[-5,-77],[-5,-77],[-5,-77],[-5,-86],[-5,-86],[-5,-94],[-5,-94],[-6,-103]],"P6":[[-4,-10],[-9,-17],[-12,-21],[-15,-26],[-18,-31],[-21,-37],[-26,-45],[-26,-45],[-30,-52],[-30,-52],[-36,-61],[-36,-61],[-36,-61],[-41,-70],[-41,-70],[-41,-70],[-47,-79],[-47,-79],[-51,-87],[-51,-87],[-55,-95]],"P7":[[-2,-12],[-8,-20],[-9,-24],[-11,-29],[-14,-35],[-17,-42],[-21,-51],[-21,-51],[-24,-59],[-24,-59],[-28,-68],[-28,-68],[-28,-68],[-33,-79],[-33,-79],[-33,-79],[-36,-88],[-36,-88],[-41,-98],[-41,-98],[-45,-108]],"R6":[[-8,-14],[-12,-20],[-16,-25],[-20,-31],[-24,-37],[-29,-45],[-35,-54],[-37,-56],[-44,-66],[-47,-69],[-56,-81],[-58,-83],[-61,-86],[-68,-97],[-71,-100],[-75,-104],[-85,-117],[-89,-121],[-97,-133],[-103,-139],[-113,-153]],"R7":[[-6,-16],[-11,-23],[-13,-28],[-16,-34],[-20,-41],[-25,-50],[-30,-60],[-32,-62],[-38,-73],[-41,-76],[-48,-88],[-50,-90],[-53,-93],[-60,-106],[-63,-109],[-67,-113],[-74,-126],[-78,-130],[-87,-144],[-93,-150],[-103,-166]],"S6":[[-12,-18],[-16,-24],[-20,-29],[-25,-36],[-31,-44],[-38,-54],[-47,-66],[-53,-72],[-64,-86],[-72,-94],[-85,-110],[-93,-118],[-101,-126],[-113,-142],[-121,-150],[-131,-160],[-149,-181],[-161,-193],[-179,-215],[-197,-233],[-219,-259]],"S7":[[-10,-20],[-15,-27],[-17,-32],[-21,-39],[-27,-48],[-34,-59],[-42,-72],[-48,-78],[-58,-93],[-66,-101],[-77,-117],[-85,-125],[-93,-133],[-105,-151],[-113,-159],[-123,-169],[-138,-190],[-150,-202],[-169,-226],[-187,-244],[-209,-272]]}};
   var ISO492_BORE = [[0.6, 2.5, -8], [2.5, 10, -8], [10, 18, -8], [18, 30, -10], [30, 50, -12], [50, 80, -15], [80, 120, -20], [120, 180, -25], [180, 250, -30], [250, 315, -35], [315, 400, -40], [400, 500, -45]];
   var ISO492_OD = [[2.5, 18, -8], [18, 30, -9], [30, 50, -11], [50, 80, -13], [80, 120, -15], [120, 150, -18], [150, 180, -25], [180, 250, -30], [250, 315, -35], [315, 400, -40], [400, 500, -45]];
@@ -13535,66 +13312,49 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
     if (v === null || v === undefined || !isFinite(v)) return "—";
     return String(Number(v.toFixed(dp === undefined ? 3 : dp)));
   }
-  function toReact(n) {
-    if (n === null || n === undefined || n === false) return null;
-    if (typeof n === "string" || typeof n === "number") return n;
-    var kids = (n.children || []).map(toReact);
-    return import_react30.createElement(n.tag, n.attrs, kids.length ? kids : void 0);
+  function localDigits(s) {
+    return s.replace(/[\u0660-\u0669]/g, c => String(c.charCodeAt(0) - 1632))
+      .replace(/[\u06f0-\u06f9]/g, c => String(c.charCodeAt(0) - 1776));
   }
-  function Bearing3DView(props) {
-    var tree = B3D.build({ type: props.type, d: props.d, D: props.D, B: props.B });
-    if (!tree) return null;
-    return /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "bl-3d", children: toReact(tree) });
+  function TolFields({ hole }) {
+    var h = import_react30.createElement;
+    var [diameter, setDiameter] = import_react30.useState('');
+    var [code, setCode] = import_react30.useState('');
+    var local = localDigits(diameter.trim()).replace(/[٫,]/g, '.');
+    var d = /^\d*(?:\.\d+)?$/.test(local) ? Number(local) : NaN;
+    var k = localDigits(code.replace(/\s/g, ''));
+    var goodCode = (hole ? /^[A-Z]+\d+$/ : /^[a-z]+\d+$/).test(k);
+    var lim = d > 0 && goodCode && Object.prototype.hasOwnProperty.call(ISO286.cls, k) ? isoLimits(k, d) : null;
+    var maxDecimals = Math.max(4, (local.split('.')[1] || '').length);
+    var error = '';
+    if (diameter && (!(d > 0) || d > 500 || maxDecimals > 8)) error = 'اكتب قطر أكبر من صفر ولحد 500 مم (بحد أقصى 8 أرقام بعد العلامة).';
+    else if (k && !goodCode) error = hole ? 'رمز الـ Hole لازم يكون بحروف كبيرة، زي H7.' : 'رمز الـ Shaft لازم يكون بحروف صغيرة، زي k6.';
+    else if (k && !Object.prototype.hasOwnProperty.call(ISO286.cls, k)) error = 'رمز التفاوت ده مش متاح في الجدول.';
+    else if (d > 0 && k && !lim) error = 'الجدول مش فيه قيمة للرمز ده عند القطر ده.';
+    var choices = hole ? ['H7', 'H8', 'K7', 'N7'] : ['h6', 'k6', 'm6', 'p6'];
+    var rows = error || !lim ? null : [
+      ['الحد الأعلى', fmtMm(d + lim.up / 1000, maxDecimals) + ' mm'],
+      ['الحد الأدنى', fmtMm(d + lim.lo / 1000, maxDecimals) + ' mm'],
+      ['مدى التفاوت', fmtUm(lim.tol).replace(/^\+/, '') + ' µm'],
+      ['الانحراف العلوي / السفلي', fmtUm(lim.up) + ' / ' + fmtUm(lim.lo) + ' µm']
+    ];
+    return h('fieldset', { className: 'bl-fit-box', 'data-fit': hole ? 'hole' : 'shaft' },
+      h('legend', null, h('bdi', { dir: 'ltr' }, hole ? 'Hole' : 'Shaft'), ' · ', hole ? 'الفتحة' : 'العمود'),
+      h('div', { className: 'bl-fields' },
+        h('label', { className: 'bl-field' }, h('span', null, 'القطر الاسمي (mm)'),
+          h('input', { className: 'bl-input', type: 'text', dir: 'ltr', inputMode: 'decimal', value: diameter, placeholder: hole ? '62' : '30', onChange: e => setDiameter(e.target.value) })),
+        h('label', { className: 'bl-field' }, h('span', null, 'رمز التفاوت'),
+          h('input', { className: 'bl-input', type: 'text', dir: 'ltr', autoCapitalize: 'off', autoCorrect: 'off', spellCheck: false, value: code, placeholder: choices[0], onChange: e => setCode(e.target.value) }))),
+      h('div', { className: 'bl-chips' }, choices.map(x => h('button', { type: 'button', key: x, className: 'bl-chip', onClick: () => setCode(x) }, x))),
+      h('div', { 'aria-live': 'polite' }, error ? h('p', { className: 'bl-fit-warning' }, error) : rows ?
+        h('table', { className: 'bl-table bl-dims' }, h('tbody', null, rows.map(([name, val]) =>
+          h('tr', { key: name }, h('th', { scope: 'row' }, name), h('td', null, h('bdi', { dir: 'ltr' }, val)))))) : null));
   }
-
-  var SHAFT_FITS = ["", "h5", "h6", "h7", "j5", "j6", "js5", "js6", "k5", "k6", "m5", "m6", "n6", "p6", "r6", "s6"];
-  var HOLE_FITS = ["", "H6", "H7", "H8", "J6", "J7", "JS6", "JS7", "K6", "K7", "M6", "M7", "N6", "N7", "P6", "P7", "R7"];
-
   function TolLookup() {
-    var st1 = import_react30.useState("");
-    var q = st1[0], setQ = st1[1];
-    var st2 = import_react30.useState("H7");
-    var cls = st2[0], setCls = st2[1];
-    var d = parseFloat(String(q).replace(",", "."));
-    var lim = d > 0 ? isoLimits(cls, d) : null;
-    var out = null;
-    if (d > 0 && lim) {
-      var hi = d + lim.up / 1000, lo = d + lim.lo / 1000;
-      out = /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("p", { className: "bl-desig", children: [lim.key, " · Ø", fmtMm(d, 2)] }),
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("table", { className: "bl-table bl-dims", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("tbody", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("tr", { children: [/* @__PURE__ */ (0, import_jsx_runtime27.jsx)("td", { children: "الحد الأعلى" }), /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("td", { children: [fmtMm(hi), " mm"] })] }),
-            /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("tr", { children: [/* @__PURE__ */ (0, import_jsx_runtime27.jsx)("td", { children: "الحد الأدنى" }), /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("td", { children: [fmtMm(lo), " mm"] })] }),
-            /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("tr", { children: [/* @__PURE__ */ (0, import_jsx_runtime27.jsx)("td", { children: "التفاوت (المسموح)" }), /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("td", { children: [lim.tol, " µm"] })] }),
-            /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("tr", { children: [/* @__PURE__ */ (0, import_jsx_runtime27.jsx)("td", { children: "الانحراف العلوي / السفلي" }), /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("td", { children: [fmtUm(lim.up), " / ", fmtUm(lim.lo), " µm"] })] })
-          ] })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("p", { className: "bl-note", children: [
-          lim.hole ? "حرف كبير = خرم (هاوسنج): الحد الأدنى " + fmtMm(lo) + " والحد الأقصى " + fmtMm(hi) + " mm." : "حرف صغير = عمود: الحد الأقصى " + fmtMm(hi) + " والحد الأدنى " + fmtMm(lo) + " mm.",
-          " الفئة ", String(lim.band[0]), "–", String(lim.band[1]), " mm."
-        ] })
-      ] });
-    } else if (d > 0) {
-      out = /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Go, { title: "الرمز مش في الجدول", tone: "warning", children: "الرموز المتاحة في التطبيق هي اللي في القايمة تحت. لو الرمز مش موجود أو القطر أكبر من 500 mm، مش هحسبه بالتخمين." });
-    }
-    return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(Vo, { label: "حدود التفاوت", heading: true, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { className: "bl-note", children: "اكتب القطر الاسمي ورمز التفاوت. الحرف الكبير للخروم (H7 و K7 و N7) والصغير للأعمدة (h6 و k6 و p6)." }),
-      /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "bl-fields", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("label", { className: "bl-field", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { children: "القطر الاسمي (mm)" }),
-          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("input", { className: "bl-input", type: "number", inputMode: "decimal", step: "0.1", dir: "ltr", value: q, onChange: function (e) { setQ(e.target.value); }, placeholder: "30" })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("label", { className: "bl-field", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { children: "رمز التفاوت" }),
-          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("input", { className: "bl-input", type: "text", dir: "ltr", value: cls, onChange: function (e) { setCls(e.target.value); }, placeholder: "H7" })
-        ] })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "bl-chips", children: ["H7", "h6", "k6", "J7", "N7", "p6", "js6", "R7"].map(function (x) {
-        return /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", className: "bl-chip", onClick: function () { setCls(x); }, children: x }, x);
-      }) }),
-      out
-    ] });
+    var h = import_react30.createElement;
+    return h(Vo, { label: 'حدود التفاوت · ISO 286', heading: true },
+      h('p', { className: 'bl-note' }, 'اكتب القطر ورمز التفاوت لكل جزء. كل خانة بتتحسب لوحدها.'),
+      h(TolFields, { hole: false }), h(TolFields, { hole: true }));
   }
 
   function clearTableKey(type, taper) {
@@ -13606,93 +13366,66 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
   }
 
   function MountClear() {
-    var s1 = import_react30.useState(""), q = s1[0], setQ = s1[1];
-    var s2 = import_react30.useState("k6"), sh = s2[0], setSh = s2[1];
-    var s3 = import_react30.useState("H7"), ho = s3[0], setHo = s3[1];
-    var s4 = import_react30.useState(""), cl = s4[0], setCl = s4[1];
-    var parsed = q ? parseCode(q) : null;
+    var h = import_react30.createElement;
+    var [q, setQ] = import_react30.useState('');
+    var [fit, setFit] = import_react30.useState('');
+    var [code, setCode] = import_react30.useState('');
+    var parsed = q.trim() ? parseCode(q) : null;
     var row = parsed ? find(parsed) : null;
-    var info = q ? readSuffix(parseCode(q)) : null;
-    var out = null;
-    if (row) {
-      var code = row[0], type = row[1], d = Number(row[2]), D = Number(row[3]);
-      var taper = info && info.taper && (type === "S" || type === "C") ? info.taper : null;
-      var tkey = clearTableKey(type, taper);
-      var crow = tkey ? clearanceRow(tkey, d) : null;
-      var meta = tkey ? CLR[tkey] : null;
-      var groups = meta ? meta.groups : [];
-      var gi = 0;
-      for (var i = 0; i < groups.length; i++) if (groups[i][0] === (cl || "CN")) gi = i;
-      var g = groups[gi];
-      var before = crow && g ? [crow[g[2]], crow[g[2] + 1]] : null;
-      var boreTol = tolOf(ISO492_BORE, d), odTol = tolOf(ISO492_OD, D);
-      var shl = sh ? isoLimits(sh, d) : null;
-      var hol = ho ? isoLimits(ho, D) : null;
-      var shaftInt = shl ? [shl.lo, shl.up + Math.abs(boreTol || 0)] : null;
-      var houseInt = hol ? [-(Math.abs(odTol || 0) + hol.up), -hol.lo] : null;
-      var redMin = 0, redMax = 0, any = false;
-      if (shaftInt) { any = true; if (shaftInt[0] > 0) redMin += 0.8 * shaftInt[0]; if (shaftInt[1] > 0) redMax += 0.8 * shaftInt[1]; }
-      if (houseInt) { any = true; if (houseInt[0] > 0) redMin += 0.7 * houseInt[0]; if (houseInt[1] > 0) redMax += 0.7 * houseInt[1]; }
-      var after = before ? [before[0] - redMax, before[1] - redMin] : null;
-      var shaftMid = shaftInt ? (Math.max(shaftInt[0], 0) + Math.max(shaftInt[1], 0)) / 2 : 0;
-      var houseMid = houseInt ? (Math.max(houseInt[0], 0) + Math.max(houseInt[1], 0)) / 2 : 0;
-      var redMid = 0.8 * shaftMid + 0.7 * houseMid;
-      var afterMid = before ? (before[0] + before[1]) / 2 - redMid : null;
-      var rows = [];
-      if (before) rows.push(["الخلوص قبل الشحط", before[0] + " … " + before[1] + " µm"]);
-      if (shaftInt) rows.push([shaftInt[1] > 0 ? "الشد على العمود " + shl.key : "خلوص على العمود " + shl.key, shaftInt[1] > 0 ? fmtUm(shaftInt[0]) + " … " + fmtUm(shaftInt[1]) + " µm" : fmtUm(-shaftInt[1]) + " … " + fmtUm(-shaftInt[0]) + " µm"]);
-      if (houseInt) rows.push([houseInt[1] > 0 ? "الشد في البيت " + hol.key : "خلوص في البيت " + hol.key, houseInt[1] > 0 ? fmtUm(houseInt[0]) + " … " + fmtUm(houseInt[1]) + " µm" : fmtUm(-houseInt[1]) + " … " + fmtUm(-houseInt[0]) + " µm"]);
-      if (any) rows.push(["النقص المتوقع في الخلوص", fmtUm(redMin) + " … " + fmtUm(redMax) + " µm"]);
-      if (after) rows.push(["الخلوص بعد الشحط", Math.round(after[0]) + " … " + Math.round(after[1]) + " µm"]);
-      if (afterMid !== null) rows.push(["الخلوص بعد الشحط (حالة متوسطة)", Math.round(afterMid) + " µm"]);
-      out = /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("p", { className: "bl-desig", children: [String(code), " · Ø", fmtMm(d, 2), " / Ø", fmtMm(D, 2)] }),
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("table", { className: "bl-table bl-dims", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("tbody", { children: rows.map(function (r) {
-          return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("tr", { children: [/* @__PURE__ */ (0, import_jsx_runtime27.jsx)("td", { children: r[0] }), /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("td", { children: r[1] })] }, r[0]);
-        }) }) }),
-        !before ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Go, { title: "مفيش جدول خلوص للنوع ده", tone: "warning", children: "النوع " + (TYPES[type] ? TYPES[type].ar : type) + " مش ليه جدول خلوص قطري في المراجع اللي عندي، فمش هطلع رقم." }) : null,
-        after && after[0] < 0 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Go, { title: "الخلوص ممكن يوصل لصفر أو أقل", tone: "warning", children: "الشد ده كبير: احتمال تحميل مسبق (preload) أو خلوص سالب. راجع التفاوت أو سخّن البلي وقت التركيب." }) : null,
-        !sh && !ho ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { className: "bl-note", children: "اختار تفاوت العمود أو البيت (أو الاتنين) عشان أحسب النقص في الخلوص." }) : null,
-        sh && shl && shaftInt && shaftInt[0] < 0 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { className: "bl-note", children: "تفاوت العمود ده مش شد على الحلقة الداخلية (فيه خلوص)، فمش بيقلل الخلوص." }) : null,
-        ho && hol && houseInt && houseInt[1] < 0 ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { className: "bl-note", children: "تفاوت البيت ده مش شد على الحلقة الخارجية، فمش بيقلل الخلوص." }) : null
-      ] });
+    var info = parsed ? readSuffix(parsed) : null;
+    var type = row && row[1], d = row && Number(row[2]), D = row && Number(row[3]);
+    var taper = info && (type === 'S' || type === 'C' || type === 'CD') ? info.taper : null;
+    var tkey = clearTableKey(type, taper);
+    var crow = tkey ? clearanceRow(tkey, d) : null;
+    var groups = tkey ? CLR[tkey].groups : [];
+    var className = (info && info.cls) || 'CN';
+    var grade = groups.find(g => g[0] === className);
+    var before = crow && grade && Number.isFinite(crow[grade[2]]) && Number.isFinite(crow[grade[2] + 1]) ?
+      [crow[grade[2]], crow[grade[2] + 1]] : null;
+    var hole = fit === 'hole';
+    var k = localDigits(code.replace(/\s/g, ''));
+    var codeCase = (hole ? /^[A-Z]+\d+$/ : /^[a-z]+\d+$/).test(k);
+    var lim = row && fit && codeCase && Object.prototype.hasOwnProperty.call(ISO286.cls, k) ? isoLimits(k, hole ? D : d) : null;
+    var nominalTol = row && fit ? tolOf(hole ? ISO492_OD : ISO492_BORE, hole ? D : d) : null;
+    var interference = lim && nominalTol !== null && (hole || !taper) ?
+      hole ? [-(Math.abs(nominalTol) + lim.up), -lim.lo] : [lim.lo, lim.up + Math.abs(nominalTol)] : null;
+    var after = null;
+    if (before && interference) {
+      var scale = hole ? 0.7 : 0.8;
+      var red = interference.map(i => scale * Math.max(0, i));
+      after = [before[0] - red[1], before[1] - red[0]];
     }
-    return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(Vo, { label: "الخلوص بعد الشحط", heading: true, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { className: "bl-note", children: "اكتب رقم الرولمان، واختار تفاوت العمود و/أو البيت (واحد منهم يكفي). الطريقة: خلوص البلي قبل الشحط ناقص ٨٠٪ من الشد على العمود و٧٠٪ من الشد في البيت (طريقة SKF للعمود والبيت من الصلب)." }),
-      /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "bl-fields", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("label", { className: "bl-field bl-field-wide", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { children: "رقم الرولمان" }),
-          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("input", { className: "bl-input", type: "text", dir: "ltr", value: q, onChange: function (e) { setQ(e.target.value); }, placeholder: "6205" })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("label", { className: "bl-field", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { children: "تفاوت العمود" }),
-          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("select", { className: "bl-input", value: sh, onChange: function (e) { setSh(e.target.value); }, children: SHAFT_FITS.map(function (f) {
-            return /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("option", { value: f, children: f || "— بدون" }, f);
-          }) })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("label", { className: "bl-field", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { children: "تفاوت البيت" }),
-          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("select", { className: "bl-input", value: ho, onChange: function (e) { setHo(e.target.value); }, children: HOLE_FITS.map(function (f) {
-            return /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("option", { value: f, children: f || "— بدون" }, f);
-          }) })
-        ] })
-      ] }),
-      row && CLR[clearTableKey(row[1], info && info.taper && (row[1] === "S" || row[1] === "C") ? info.taper : null)] ? /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "bl-chips", children: [
-        CLR[clearTableKey(row[1], info && info.taper && (row[1] === "S" || row[1] === "C") ? info.taper : null)].groups.map(function (g) {
-          var on = (cl || "CN") === g[0];
-          return /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", className: "bl-chip", onClick: function () { setCl(g[0]); }, style: on ? { background: "#0e7490", color: "#fff", borderColor: "#0e7490" } : void 0, children: g[1] }, g[0]);
-        })
-      ] }) : null,
-      out,
-      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { className: "bl-note", children: "الافتراضات: عمود وبيت من الصلب، عمود مصمت، مفيش فرق حرارة، وقطر تجويف البلي وقطره الخارجي على التفاوت العادي (ISO 492). لو البيت ألومنيوم أو العمود مجوّف، الشد بيزيد والخلوص بيقل أكتر من كده." })
-    ] });
+    var alert = !q.trim() ? '' : !row ? 'رقم الرولمان مش موجود في الكتالوج.' :
+      !before ? 'مفيش رقم خلوص متاح للنوع ودرجة الخلوص دي في الجدول.' :
+      fit === 'shaft' && taper ? 'العمود مع التجويف المخروطي محتاج طريقة حساب مختلفة.' :
+      fit && k && !codeCase ? (hole ? 'رمز الـ Hole لازم يكون بحروف كبيرة، زي H7.' : 'رمز الـ Shaft لازم يكون بحروف صغيرة، زي k6.') :
+      fit && k && !interference ? 'التفاوت ده مش متاح لمقاس الرولمان في الجداول.' :
+      after && after[0] <= 0 ? 'الخلوص ممكن يوصل لصفر أو يبقى سالب (تحميل مسبق).' : '';
+    var rounded = n => String(Math.round(n * 100) / 100);
+    var range = r => r.map(rounded).join(' … ') + ' µm';
+    var fig = (label, val) => h('div', { className: 'bl-clear-figure' }, h('span', null, label),
+      h('strong', null, h('bdi', { dir: 'ltr' }, val)));
+    var field = (label, field) => h('label', { className: 'bl-field' }, h('span', null, label), field);
+    return h(Vo, { label: 'خلوص الرولمان قبل وبعد التجميع', heading: true },
+      h('div', { className: 'bl-fields bl-clear-fields' },
+        h('div', { className: 'bl-field-wide' }, field('رقم الرولمان', h('input', { className: 'bl-input', type: 'text', dir: 'ltr', value: q, onChange: e => setQ(e.target.value), placeholder: '6206' }))),
+        field('نوع التركيب', h('select', { className: 'bl-input', value: fit, onChange: e => { setFit(e.target.value); setCode(''); } },
+          h('option', { value: '', disabled: true }, 'اختار النوع'),
+          h('option', { value: 'hole' }, 'Hole · الفتحة'), h('option', { value: 'shaft' }, 'Shaft · العمود'))),
+        field('رمز التفاوت', h('input', { className: 'bl-input', type: 'text', dir: 'ltr', autoCapitalize: 'off', autoCorrect: 'off', spellCheck: false, value: code, disabled: !fit, onChange: e => setCode(e.target.value), placeholder: !fit ? '' : hole ? 'H7' : 'k6' }))),
+      h('div', { 'aria-live': 'polite' },
+        before ? h('div', { className: 'bl-clear-figures' },
+          fig('قبل التجميع', range(before)), fig('بعد التجميع (تقديري)', after ? range(after) : 'غير محسوب')) : null,
+        before ? h('p', { className: 'bl-note bl-clear-scope' }, 'درجة الخلوص: ', h('bdi', { dir: 'ltr' }, className),
+          className === 'CN' ? h(import_react30.Fragment, null, ' · لو الدرجة مختلفة اكتبها مع الرقم (زي ', h('bdi', { dir: 'ltr' }, '6206 C3'), ').') : null) : null,
+        alert ? h('p', { className: 'bl-fit-warning' }, alert) : null));
   }
 
   function TolView() {
     return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(import_jsx_runtime27.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(TolLookup, {}),
       /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(MountClear, {}),
-      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Jo, { children: "جداول التفاوتات من ISO 286-2 (الانحرافات الحدية للخروم والأعمدة) مع درجات IT من ISO 286-1. الشد والخلوص على طريقة SKF: نقص الخلوص = ٠٫٨ × شد العمود + ٠٫٧ × شد البيت. تفاوت تجويف البلي وقطره الخارجي من ISO 492 (الفئة العادية)." })
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Jo, { children: "جداول التفاوتات من ISO 286-2 (الانحرافات الحدية للخروم والأعمدة) مع درجات IT من ISO 286-1. الشد والخلوص على طريقة SKF: نقص الخلوص = ٠٫٨ × شد العمود + ٠٫٧ × شد البيت. تفاوت تجويف البلي وقطره الخارجي من ISO 492 (الفئة العادية). حساب الخلوص تقديري لعمود مصمت وبيت من الصلب، من غير فرق حرارة." })
     ] });
   }
   /* ===== end added ===== */
@@ -13719,7 +13452,7 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
       const onPop = () => {
         const state = window.history.state;
         const section = state && state.section;
-        setTab(section === "bearing" || section === "gear" ? section : "home");
+        setTab(section === "bearing" || section === "gear" || section === "tol" ? section : "home");
       };
       window.addEventListener("popstate", onPop);
       return () => window.removeEventListener("popstate", onPop);
@@ -13762,7 +13495,7 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
           ] }) : null
         ] }) : null,
         /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h3", { className: "bl-h3", children: "\u0627\u0644\u0645\u0642\u0627\u0633\u0627\u062A (mm)" }),
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Bearing3DView, { type, d: Number(d), D: Number(D2), B: Number(B2) }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(BearingSection, { type, d: Number(d), D: Number(D2), B: Number(B2), prefix, taper }),
         /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("table", { className: "bl-table bl-dims", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("tbody", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("tr", { children: [
             /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("td", { children: "\u0627\u0644\u0642\u0637\u0631 \u0627\u0644\u062F\u0627\u062E\u0644\u064A d" }),
@@ -13833,7 +13566,7 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
             /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "bl-choice-sub", children: "Gear calculator" }),
             /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "bl-choice-desc", children: "\u0623\u0642\u0637\u0627\u0631 \u0627\u0644\u062A\u0631\u0633 \u0648\u0627\u0644\u0628\u0627\u0643 \u0644\u0627\u0634 \u0645\u0646 \u0627\u0644\u0645\u0648\u062F\u064A\u0648\u0644 \u0648\u0639\u062F\u062F \u0627\u0644\u0623\u0633\u0646\u0627\u0646" })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("button", { type: "button", className: "bl-choice", onClick: () => { go2("bearing"); setMode("tol"); }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("button", { type: "button", className: "bl-choice", onClick: () => go2("tol"), children: [
             /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "bl-choice-title", children: "\u0627\u0644\u062a\u0641\u0627\u0648\u062a\u0627\u062a \u0648\u0627\u0644\u062e\u0644\u0648\u0635" }),
             /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "bl-choice-sub", children: "ISO 286 limits & mounted clearance" }),
             /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "bl-choice-desc", children: "\u062d\u062f\u0648\u062f \u0627\u0644\u062a\u0641\u0627\u0648\u062a \u0644\u0623\u064a \u0642\u0637\u0631 \u0648\u0631\u0645\u0632 (H7 / k6)\u060c \u0648\u0627\u0644\u062e\u0644\u0648\u0635 \u0642\u0628\u0644 \u0627\u0644\u0634\u062d\u0637 \u0648\u0628\u0639\u062f\u0647." })
@@ -13841,6 +13574,13 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Jo, { children: "\u0627\u0644\u0645\u0642\u0627\u0633\u0627\u062A \u0645\u0646 \u0643\u062A\u0627\u0644\u0648\u062C SKF Rolling Bearings (2021) \u0648 NSK E1102m (2013). \u062D\u0633\u0627\u0628 \u0627\u0644\u062A\u0631\u0648\u0633 \u0644\u0644\u062A\u0631\u0633 \u0627\u0644\u0623\u0633\u0637\u0648\u0627\u0646\u064A \u0627\u0644\u0642\u064A\u0627\u0633\u064A \u0628\u0632\u0627\u0648\u064A\u0629 \u0636\u063A\u0637 20\xB0\u060C \u0648\u0627\u0644\u0628\u0627\u0643 \u0644\u0627\u0634 \u0645\u0646 DIN 3967." })
       ] });
+    }
+    if (tab === 'tol') {
+      var h = import_react30.createElement;
+      return h(cu, null,
+        h(Fo, { title: 'التفاوتات والخلوص', fact: 'ISO 286', intro: 'حدود مقاس العمود والفتحة، وخلوص الرولمان قبل الشحط وبعده.' }),
+        h('div', { className: 'bl-topbar' }, h('button', { type: 'button', className: 'bl-back', onClick: () => go2('home') }, '→ رجوع للقائمة')),
+        h(TolView));
     }
     return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(cu, { children: [
       tab === "bearing" ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Fo, { title: "\u0627\u0644\u0631\u0648\u0644\u0645\u0627\u0646\u0627\u062A", fact: DATA.b.length + " \u0645\u0642\u0627\u0633", intro: "\u0627\u0643\u062A\u0628 \u0631\u0642\u0645 \u0627\u0644\u0631\u0648\u0644\u0645\u0627\u0646 \u0643\u0627\u0645\u0644 \u0628\u0627\u0644\u0644\u0627\u062D\u0642\u0627\u062A\u060C \u0623\u0648 \u0627\u062F\u062E\u0644 \u0627\u0644\u0645\u0642\u0627\u0633\u0627\u062A \u0648\u0627\u062E\u062A\u0627\u0631 \u0627\u0644\u0646\u0648\u0639\u060C \u062A\u0637\u0644\u0639 \u0644\u0643 \u0627\u0644\u0623\u0631\u0642\u0627\u0645 \u0648\u0627\u0644\u0645\u0642\u0627\u0633\u0627\u062A \u0648\u0627\u0644\u062E\u0644\u0648\u0635 \u0627\u0644\u062F\u0627\u062E\u0644\u064A." }) : /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Fo, { title: "\u0627\u0644\u062A\u0631\u0648\u0633", fact: "\u0645\u0648\u062F\u064A\u0648\u0644 \u0648\u0639\u062F\u062F \u0633\u0646\u0627\u0646", intro: "\u0627\u0643\u062A\u0628 \u0627\u0644\u0645\u0648\u062F\u064A\u0648\u0644 \u0648\u0639\u062F\u062F \u0627\u0644\u0623\u0633\u0646\u0627\u0646 \u062A\u0637\u0644\u0639 \u0644\u0643 \u0623\u0642\u0637\u0627\u0631 \u0627\u0644\u062A\u0631\u0633 \u0648\u0627\u0644\u0628\u0627\u0643 \u0644\u0627\u0634 \u0627\u0644\u0645\u0633\u0645\u0648\u062D." }),

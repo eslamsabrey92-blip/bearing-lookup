@@ -5287,14 +5287,36 @@ body {
 }
 /*! tailwindcss v3.4.19 | MIT License | https://tailwindcss.com*/
 
-/* 3D bearing drawing + tolerance/clearance cards */
-.bl-3d {
+/* Bearing axial section and separate fit / mounted-clearance cards. */
+.bl-section {
   margin: 4px 0 12px;
-  padding: 6px 4px 2px;
-  border: 1px solid var(--ds-hairline, #e2e8f0);
+  padding: 5px 5px 11px;
+  border: 1px solid #ccdae5;
   border-radius: 14px;
-  background: radial-gradient(125% 105% at 32% -10%, #ffffff 0%, #f1f5f9 55%, #e8eef5 100%);
-  overflow: hidden;
+  background: #f8fbfd;
+  color: #152e40;
 }
-.bl-3d svg { display: block; width: 100%; height: auto; }
+.bl-section svg { display: block; width: min(100%, 465px); height: auto; margin-inline: auto; }
+.bl-section figcaption { text-align: center; padding-inline: 4px; font-size: 13px; }
+.bl-section figcaption small { display: block; color: #486273; margin-top: 6px; font-size: 11px; }
+.bl-section-key { display: flex; justify-content: center; gap: 4px 14px; flex-wrap: wrap; }
+.bl-section-key span { display: inline-flex; gap: 5px; align-items: center; }
+.bl-section-key i { display: inline-block; width: 12px; height: 12px; border: 1px solid; border-radius: 3px; flex: none; }
+.bl-section-key .bl-key-roll { background: #52c8ad; border-color: #076c61; }
+.bl-section-key .bl-key-ring { background: repeating-linear-gradient(-45deg, #dbe7f1 0 3px, #7994ab 3px 4px); border-color: #284a62; }
+.bl-fit-box { min-inline-size: 0; margin: 14px 0 0; padding: 9px 10px 11px; border: 1px solid #cadbe4; border-radius: 12px; }
+.bl-fit-box legend { padding-inline: 5px; font-size: 15px; font-weight: 700; }
+.bl-fit-box .bl-table { margin-top: 5px; }
+.bl-fit-box .bl-table th, .bl-fit-box .bl-table td { padding: 7px 4px; }
+.bl-fit-box .bl-table td { text-align: left; white-space: nowrap; font-weight: 650; font-size: 13px; }
+.bl-fit-box .bl-table tr:last-child th { border: 0; }
+.bl-fit-warning { margin: 8px 0 0; padding: 6px 8px; border-radius: 6px; color: #783d14; background: #fff4df; font-size: 13px; }
 select.bl-input { padding: 10px; height: auto; }
+.bl-clear-fields { margin-top: 10px; }
+.bl-clear-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: 8px; }
+.bl-clear-figure { padding: 7px 5px; text-align: center; border-radius: 9px; background: #edf3f8; color: #143649; }
+.bl-clear-figure:nth-child(2) { background: #e1f3ed; color: #11594c; }
+.bl-clear-figure span { display: block; font-size: 12px; }
+.bl-clear-figure strong { display: block; font-size: clamp(14px, 4.45vw, 21px); font-variant-numeric: tabular-nums; }
+.bl-clear-scope { margin-top: 6px; }
+.bl-clear-figure strong bdi { font-family: system-ui, sans-serif; letter-spacing: normal; }

@@ -1,5 +1,5 @@
 /* Offline shell for the bearing lookup app. Bump VERSION when the files change. */
-const VERSION = 'bearing-v7';
+const VERSION = 'bearing-v8';
 const SHELL = [
     './',
     './index.html',
