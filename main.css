@@ -5286,3 +5286,15 @@ body {
   cursor: pointer;
 }
 /*! tailwindcss v3.4.19 | MIT License | https://tailwindcss.com*/
+
+/* 3D bearing drawing + tolerance/clearance cards */
+.bl-3d {
+  margin: 4px 0 12px;
+  padding: 6px 4px 2px;
+  border: 1px solid var(--ds-hairline, #e2e8f0);
+  border-radius: 14px;
+  background: radial-gradient(125% 105% at 32% -10%, #ffffff 0%, #f1f5f9 55%, #e8eef5 100%);
+  overflow: hidden;
+}
+.bl-3d svg { display: block; width: 100%; height: auto; }
+select.bl-input { padding: 10px; height: auto; }
